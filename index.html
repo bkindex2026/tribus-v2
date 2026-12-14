@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Tribus v2.1 - Conquista & Estrategia 2D</title>
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#c5a059">
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #07090e;
+            --panel-bg: rgba(14, 21, 37, 0.96);
+            --border-gold: #c5a059;
+            --text-light: #e2e8f0;
+            --accent-red: #ef4444;
+            --accent-blue: #3b82f6;
+            --accent-green: #22c55e;
+            --accent-purple: #a855f7;
+        }
+        * { box-sizing: border-box; user-select: none; -webkit-user-select: none; margin: 0; padding: 0; }
+        body, html { width: 100%; height: 100%; overflow: hidden; background: var(--bg-dark); font-family: 'Segoe UI', system-ui, sans-serif; color: var(--text-light); }
+
+        #game-container { display: flex; flex-direction: column; width: 100vw; height: 100vh; }
+
+        #top-bar {
+            min-height: 46px; background: var(--panel-bg); border-bottom: 2px solid var(--border-gold);
+            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+            padding: 4px 10px; font-size: 0.78rem; z-index: 20; gap: 6px;
+        }
+        .res-group, .meta-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .badge { background: rgba(0,0,0,0.45); border: 1px solid rgba(197,160,89,0.4); padding: 2px 6px; border-radius: 4px; }
+        .badge b { color: #fff; }
+
+        #canvas-wrapper { flex: 1; position: relative; background: #000; overflow: hidden; }
+        canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+        #hud-overlay {
+            position: absolute; top: 8px; left: 8px; pointer-events: none;
+            background: rgba(7, 9, 14, 0.75); border: 1px solid rgba(197,160,89,0.4);
+            padding: 6px 10px; border-radius: 6px; font-size: 0.72rem; line-height: 1.4;
+        }
+
+        #reconnect-banner {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            background: rgba(185, 28, 28, 0.95); border: 2px solid #fca5a5; color: #fff;
+            padding: 16px 24px; border-radius: 8px; font-weight: bold; text-align: center;
+            display: none; z-index: 80;
+        }
+
+        #bottom-panel {
+            height: 165px; background: var(--panel-bg); border-top: 2px solid var(--border-gold);
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 6px; z-index: 20;
+        }
+        .panel-col {
+            border: 1px solid rgba(197, 160, 89, 0.3); border-radius: 5px; padding: 5px;
+            display: flex; flex-direction: column; gap: 4px; overflow-y: auto;
+        }
+        .col-title { font-size: 0.7rem; font-weight: bold; text-transform: uppercase; color: var(--border-gold); border-bottom: 1px solid rgba(197,160,89,0.25); padding-bottom: 2px; }
+        .info-text { font-size: 0.68rem; color: #cbd5e1; line-height: 1.25; }
+
+        .btn {
+            background: #1e293b; border: 1px solid var(--border-gold); color: var(--text-light);
+            padding: 5px 4px; font-size: 0.68rem; border-radius: 4px; cursor: pointer; text-align: center;
+        }
+        .btn:active { background: var(--border-gold); color: #000; }
+        .btn:disabled { opacity: 0.38; border-color: #475569; cursor: not-allowed; }
+        .btn-accent { background: #78350f; font-weight: bold; }
+
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(4, 6, 10, 0.94);
+            display: flex; justify-content: center; align-items: center; z-index: 100; padding: 12px;
+        }
+        .modal-card {
+            background: var(--panel-bg); border: 2px solid var(--border-gold); border-radius: 8px;
+            width: 100%; max-width: 440px; max-height: 92vh; overflow-y: auto; padding: 18px;
+        }
+        .modal-title { font-size: 1.35rem; color: var(--border-gold); text-align: center; margin-bottom: 10px; letter-spacing: 1px; }
+        .form-group { margin-bottom: 10px; }
+        .form-group label { display: block; font-size: 0.75rem; color: var(--border-gold); margin-bottom: 3px; }
+        .form-group input, .form-group select {
+            width: 100%; padding: 8px; background: #090d16; border: 1px solid var(--border-gold);
+            color: #fff; border-radius: 4px; font-size: 0.85rem;
+        }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+        #toast {
+            position: fixed; top: 54px; left: 50%; transform: translateX(-50%);
+            background: rgba(10, 15, 25, 0.95); border: 1px solid var(--border-gold);
+            color: var(--border-gold); padding: 6px 14px; border-radius: 16px;
+            font-size: 0.76rem; opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 90;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="top-bar">
+        <div class="res-group">
+            <span class="badge">🥦 <b id="res-veg">150</b></span>
+            <span class="badge">🥩 <b id="res-carne">150</b></span>
+            <span class="badge">🪵 <b id="res-madera">150</b></span>
+            <span class="badge">🪙 <b id="res-cobre">100</b></span>
+            <span class="badge">💰 <b id="res-oro">100</b></span>
+        </div>
+        <div class="meta-group">
+            <span class="badge">🏛️ Edad: <b id="hud-age">Antigua (N1/12)</b></span>
+            <span class="badge">⚖️ Doctrina: <b id="hud-doctrine">Civil</b></span>
+            <span class="badge">👑 Nobles: <b id="hud-nobles">2/2</b></span>
+            <span class="badge">👤 <b id="hud-user">Invitado</b></span>
+            <button class="btn" onclick="saveOfflineGame()" title="Guardar partida local">💾 Guardar</button>
+        </div>
+    </div>
+
+    <div id="canvas-wrapper">
+        <canvas id="gameCanvas"></canvas>
+        <div id="hud-overlay">
+            <div><b>Controles Táctiles / Mouse:</b></div>
+            <div>• Toque en Ciudad: Seleccionar y gestionar</div>
+            <div>• Toque en Ejército + Toque en Mapa/Enemigo visible: Mover / Atacar</div>
+        </div>
+        <div id="reconnect-banner">
+            ⚠️ CONEXIÓN PERDIDA CON EL RIVAL<br>
+            Esperando reconexión: <span id="reconnect-timer">60</span>s
+        </div>
+    </div>
+
+    <div id="bottom-panel">
+        <div class="panel-col">
+            <div class="col-title">Ciudad & Ayuntamiento</div>
+            <div id="city-info" class="info-text">Toca una ciudad en el mapa</div>
+            <button class="btn" id="btn-villager" onclick="trainVillager()" disabled>+1 Aldeano (20 Veg, 20 Carne)</button>
+            <button class="btn" id="btn-assign" onclick="assignVillagerToResource()" disabled>Asignar Aldeano a Edificio</button>
+            <button class="btn btn-accent" id="btn-tech" onclick="openTechModal()" disabled>Evolución Tecnológica (N+1)</button>
+        </div>
+
+        <div class="panel-col">
+            <div class="col-title">Construcción & Caravanas</div>
+            <button class="btn" onclick="buildStructure('civil')">Edificio Civil (Granja/Almacén)</button>
+            <button class="btn" onclick="buildStructure('militar')">Edificio Militar (Cuartel/Muralla)</button>
+            <button class="btn" onclick="buildStructure('religiosa')">Edificio Religioso (Templo)</button>
+            <button class="btn" onclick="sendCaravan()">Enviar Caravana (40 Recursos)</button>
+        </div>
+
+        <div class="panel-col">
+            <div class="col-title">Ejército & Mando</div>
+            <div id="army-info" class="info-text">Sin ejército seleccionado</div>
+            <div class="grid-2">
+                <button class="btn" onclick="recruitMilitary('infanteria')">+Infantería</button>
+                <button class="btn" onclick="recruitMilitary('caballeria')">+Caballería</button>
+                <button class="btn" onclick="recruitMilitary('proyectiles')">+Proyectiles</button>
+                <button class="btn" onclick="recruitMilitary('moviles')">+Móviles</button>
+            </div>
+            <button class="btn btn-accent" id="btn-promote" onclick="promoteCaptain()" disabled>Ascender Capitán (5 Vic.)</button>
+        </div>
+
+        <div class="panel-col">
+            <div class="col-title">Dinastía & Agentes (5 Grados)</div>
+            <div id="agent-info" class="info-text">Agentes listos en capital</div>
+            <div class="grid-2">
+                <button class="btn" onclick="recruitAgent('espia')">+Espía</button>
+                <button class="btn" onclick="recruitAgent('asesino')">+Asesino</button>
+                <button class="btn" onclick="recruitAgent('diplomatico')">+Diplomático</button>
+                <button class="btn" onclick="recruitAgent('religioso')">+Religioso</button>
+            </div>
+            <button class="btn" onclick="executeAgentMission()">Ejecutar Misión Encubierta</button>
+            <button class="btn" onclick="expandDynasty()">Matrimonio / Adopción (+Noble)</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast">Mensaje</div>
+
+<!-- MODAL 1: AUTENTICACIÓN Y PERFIL (PARCHE 1: CIVILIZACIÓN EN REGISTRO) -->
+<div id="auth-modal" class="modal-overlay">
+    <div class="modal-card">
+        <div class="modal-title">TRIBUS v2.1 - PERFIL</div>
+        <div class="form-group">
+            <label>Nickname (Jugador):</label>
+            <input type="text" id="auth-nick" placeholder="Ej. EmperadorVictor">
+        </div>
+        <div class="form-group">
+            <label>Correo Electrónico:</label>
+            <input type="email" id="auth-email" placeholder="correo@ejemplo.com">
+        </div>
+        <div class="form-group">
+            <label>Contraseña:</label>
+            <input type="password" id="auth-pass" placeholder="Mínimo 6 caracteres">
+        </div>
+        <div class="form-group">
+            <label>Civilización Favorita:</label>
+            <select id="auth-civ">
+                <option value="Egipcia">Egipcia</option>
+                <option value="Persa">Persa</option>
+                <option value="Griega">Griega</option>
+                <option value="China">China</option>
+            </select>
+        </div>
+        <div class="grid-2">
+            <button class="btn btn-accent" style="padding:10px;" onclick="loginUser()">INICIAR SESIÓN</button>
+            <button class="btn" style="padding:10px;" onclick="registerUser()">CREAR PERFIL</button>
+        </div>
+        <button class="btn" style="width:100%; margin-top:8px;" onclick="skipAuth()">Jugar como Invitado Offline</button>
+    </div>
+</div>
+
+<!-- MODAL 2: CONFIGURACIÓN DE PARTIDA -->
+<div id="setup-modal" class="modal-overlay" style="display:none;">
+    <div class="modal-card">
+        <div class="modal-title">CONFIGURAR IMPERIO</div>
+        <div class="form-group">
+            <label>Civilización:</label>
+            <select id="cfg-civ">
+                <option value="Egipcia">Egipcia (+20% Producción Vegetales/Carne)</option>
+                <option value="Persa">Persa (+20% Velocidad Caravanas y Oro)</option>
+                <option value="Griega">Griega (+20% Defensa Infantería)</option>
+                <option value="China">China (+20% Velocidad Construcción)</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Modo de Juego:</label>
+            <select id="cfg-mode" onchange="onModeChange()">
+                <option value="offline">Vs PC (Offline Tiempo Real)</option>
+                <option value="host">En Línea: Crear Sala (Host P2P)</option>
+                <option value="join">En Línea: Unirse a Sala (Room Code)</option>
+            </select>
+        </div>
+        <div class="form-group" id="group-diff">
+            <label>Dificultad de la IA:</label>
+            <select id="cfg-diff">
+                <option value="facil">Fácil (IA al 75% velocidad)</option>
+                <option value="normal" selected>Normal (IA al 100% velocidad)</option>
+                <option value="dificil">Difícil (IA al 130% velocidad)</option>
+            </select>
+        </div>
+        <div class="form-group" id="group-room" style="display:none;">
+            <label>Código de Sala (6 dígitos):</label>
+            <input type="text" id="cfg-room" maxlength="6" placeholder="123456">
+        </div>
+        <button class="btn btn-accent" style="width:100%; padding:10px; margin-top:6px;" onclick="launchMatch()">COMENZAR CONQUISTA</button>
+        <button class="btn" id="btn-load-save" style="width:100%; padding:8px; margin-top:6px; display:none;" onclick="loadOfflineGame()">CONTINUAR PARTIDA GUARDADA</button>
+    </div>
+</div>
+
+<!-- MODAL 3: EVOLUCIÓN TECNOLÓGICA -->
+<div id="tech-modal" class="modal-overlay" style="display:none;">
+    <div class="modal-card">
+        <div class="modal-title">EVOLUCIÓN TECNOLÓGICA</div>
+        <p class="info-text" style="margin-bottom:10px;">
+            Costo: <b>50 Madera + 40 Cobre + 40 Oro</b> (Combinación de 3 recursos).<br>
+            Define tu enfoque para el siguiente nivel tecnológico:
+        </p>
+        <div class="form-group">
+            <label>Área de Desarrollo:</label>
+            <select id="tech-area">
+                <option value="Tecnologia">Tecnología (Mejora producción y armas)</option>
+                <option value="Filosofia">Filosofía (Mejora moral y diplomacia)</option>
+                <option value="Arte">Arte (Mejora lealtad urbana y resistencia)</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Orientación Doctrinaria (Alineación -40% tiempo / Opuesta +50%):</label>
+            <select id="tech-doctrine">
+                <option value="Civil">Civil</option>
+                <option value="Militar">Militar</option>
+                <option value="Religiosa">Religiosa</option>
+            </select>
+        </div>
+        <div class="grid-2">
+            <button class="btn btn-accent" style="padding:8px;" onclick="confirmTechUpgrade()">INVESTIGAR</button>
+            <button class="btn" style="padding:8px;" onclick="closeTechModal()">CANCELAR</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ============================================================================
+// 1.0 CONSTANTES DE REGLAS DE NEGOCIO (CONTRATO 1:1)
+// ============================================================================
+const COMBAT_MATRIX = {
+    infanteria:  { infanteria: 1.0, caballeria: 0.7, proyectiles: 1.3, moviles: 1.4 },
+    caballeria:  { infanteria: 1.4, caballeria: 1.0, proyectiles: 1.5, moviles: 0.8 },
+    proyectiles: { infanteria: 0.8, caballeria: 0.5, proyectiles: 1.0, moviles: 1.3 },
+    moviles:     { infanteria: 0.6, caballeria: 1.2, proyectiles: 0.7, moviles: 1.0 }
+};
+
+const AGENT_SUCCESS_BY_GRADE = {
+    1: 0.10,
+    2: 0.225,
+    3: 0.35,
+    4: 0.475,
+    5: 0.60
+};
+
+const AI_DIFFICULTY_MULTIPLIER = {
+    facil: 0.75,
+    normal: 1.00,
+    dificil: 1.30
+};
+
+const EDADES = ["Antigua", "Media", "Moderna", "Contemporánea"];
+
+// ============================================================================
+// 2.0 ESTADO GLOBAL Y CONTROLADORES DE TEMPORIZADOR (PARCHE 2)
+// ============================================================================
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let state = {
+    running: false,
+    user: { nickname: "Invitado", email: "", favoriteCiv: "Egipcia" },
+    mode: "offline",
+    difficulty: "normal",
+    civilization: "Egipcia",
+    techLevel: 1,
+    doctrineCounts: { Civil: 1, Militar: 0, Religiosa: 0 },
+    dominantDoctrine: "Civil",
+    resources: { vegetales: 150, carne: 150, madera: 150, cobre: 100, oro: 100 },
+    aiResources: { vegetales: 150, carne: 150, madera: 150, cobre: 100, oro: 100 },
+    nobles: { active: 2, max: 2 },
+    cities: [],
+    armies: [],
+    caravans: [],
+    agents: [],
+    selectedCityId: null,
+    selectedArmyId: null
+};
+
+let peer = null;
+let conn = null;
+let disconnectTimeout = null;
+let reconnectSeconds = 60;
+let secondTimerId = null;
+let upkeepTimerId = null;
+
+function startTimers() {
+    if (secondTimerId !== null) clearInterval(secondTimerId);
+    if (upkeepTimerId !== null) clearInterval(upkeepTimerId);
+    secondTimerId = setInterval(secondTick, 1000);
+    upkeepTimerId = setInterval(upkeepCycle, 12000);
+}
+
+// ============================================================================
+// 3.0 AUTENTICACIÓN Y PERFIL (PARCHE 1: ENVÍO DE CIVILIZACIÓN FAVORITA)
+// ============================================================================
+async function registerUser() {
+    const nickname = document.getElementById('auth-nick').value.trim();
+    const email = document.getElementById('auth-email').value.trim();
+    const password = document.getElementById('auth-pass').value;
+    const civilizacion_favorita = document.getElementById('auth-civ').value;
+
+    if (!nickname || !email || password.length < 6) {
+        toast("Completa Nickname, Correo y Contraseña (mín. 6 caracteres).");
+        return;
+    }
+
+    try {
+        const res = await fetch('/api/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nickname, email, password, civilizacion_favorita })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            toast("Perfil creado en servidor. Inicia sesión.");
+        } else {
+            toast(data.detail || "Error al registrar.");
+        }
+    } catch (e) {
+        localStorage.setItem('tribus_profile_' + email, JSON.stringify({ nickname, email, password, civilizacion_favorita }));
+        toast("Sin servidor activo: Perfil guardado localmente.");
+    }
+}
+
+async function loginUser() {
+    const email = document.getElementById('auth-email').value.trim();
+    const password = document.getElementById('auth-pass').value;
+    const nickFallback = document.getElementById('auth-nick').value.trim() || email.split('@')[0];
+    const civFallback = document.getElementById('auth-civ').value;
+
+    if (!email || !password) {
+        toast("Ingresa correo y contraseña.");
+        return;
+    }
+
+    try {
+        const res = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            state.user = { nickname: data.nickname, email: data.email, favoriteCiv: data.civilizacion_favorita || civFallback };
+            openSetupModal();
+        } else {
+            toast(data.detail || "Credenciales inválidas.");
+        }
+    } catch (e) {
+        const local = JSON.parse(localStorage.getItem('tribus_profile_' + email) || "null");
+        if (local && local.password === password) {
+            state.user = { nickname: local.nickname, email: local.email, favoriteCiv: local.civilizacion_favorita || civFallback };
+        } else {
+            state.user = { nickname: nickFallback, email, favoriteCiv: civFallback };
+        }
+        openSetupModal();
+    }
+}
+
+function skipAuth() {
+    state.user = { nickname: "Comandante_Local", email: "", favoriteCiv: document.getElementById('auth-civ').value };
+    openSetupModal();
+}
+
+function openSetupModal() {
+    document.getElementById('auth-modal').style.display = 'none';
+    document.getElementById('setup-modal').style.display = 'flex';
+    document.getElementById('hud-user').innerText = state.user.nickname;
+    document.getElementById('cfg-civ').value = state.user.favoriteCiv;
+    if (localStorage.getItem('tribus_saved_match')) {
+        document.getElementById('btn-load-save').style.display = 'block';
+    }
+}
+
+// ============================================================================
+// 4.0 CONFIGURACIÓN DE PARTIDA Y RED P2P COMPLETA (PARCHE 4)
+// ============================================================================
+function onModeChange() {
+    const mode = document.getElementById('cfg-mode').value;
+    document.getElementById('group-diff').style.display = (mode === 'offline') ? 'block' : 'none';
+    document.getElementById('group-room').style.display = (mode !== 'offline') ? 'block' : 'none';
+    const roomInput = document.getElementById('cfg-room');
+    if (mode === 'host') {
+        roomInput.value = Math.floor(100000 + Math.random() * 900000).toString();
+        roomInput.readOnly = true;
+    } else if (mode === 'join') {
+        roomInput.value = '';
+        roomInput.readOnly = false;
+    }
+}
+
+function launchMatch() {
+    state.civilization = document.getElementById('cfg-civ').value;
+    state.mode = document.getElementById('cfg-mode').value;
+    state.difficulty = document.getElementById('cfg-diff').value;
+
+    if (state.mode === 'host') {
+        const code = document.getElementById('cfg-room').value;
+        peer = new Peer('tribus-v2-' + code);
+        peer.on('open', () => toast("Sala " + code + " lista. Esperando rival..."));
+        peer.on('connection', (connection) => {
+            conn = connection;
+            bindPeerEvents();
+            startWorld();
+        });
+    } else if (state.mode === 'join') {
+        const code = document.getElementById('cfg-room').value.trim();
+        if (code.length !== 6) { toast("Ingresa código de 6 dígitos."); return; }
+        peer = new Peer();
+        peer.on('open', () => {
+            conn = peer.connect('tribus-v2-' + code);
+            bindPeerEvents();
+            startWorld();
+        });
+    } else {
+        startWorld();
+    }
+}
+
+function bindPeerEvents() {
+    conn.on('open', () => {
+        clearInterval(disconnectTimeout);
+        document.getElementById('reconnect-banner').style.display = 'none';
+        toast("Conectado en vivo con rival.");
+    });
+
+    conn.on('data', (payload) => {
+        if (payload.type === 'SYNC') {
+            // Sincronización integral de ciudades, ejércitos y caravanas rivales
+            const myCities = state.cities.filter(c => c.owner === 'player');
+            const rivalCities = (payload.cities || [])
+                .filter(c => c.owner === 'player')
+                .map(c => ({ ...c, owner: 'enemy' }));
+            state.cities = [...myCities, ...rivalCities];
+
+            const myArmies = state.armies.filter(a => a.owner === 'player');
+            const rivalArmies = (payload.armies || [])
+                .filter(a => a.owner === 'player')
+                .map(a => ({ ...a, owner: 'enemy' }));
+            state.armies = [...myArmies, ...rivalArmies];
+
+            const myCaravans = state.caravans.filter(car => car.owner === 'player');
+            const rivalCaravans = (payload.caravans || [])
+                .filter(car => car.owner === 'player')
+                .map(car => ({ ...car, owner: 'enemy' }));
+            state.caravans = [...myCaravans, ...rivalCaravans];
+        }
+    });
+
+    conn.on('close', () => {
+        reconnectSeconds = 60;
+        document.getElementById('reconnect-banner').style.display = 'block';
+        disconnectTimeout = setInterval(() => {
+            reconnectSeconds--;
+            document.getElementById('reconnect-timer').innerText = reconnectSeconds;
+            if (reconnectSeconds <= 0) {
+                clearInterval(disconnectTimeout);
+                document.getElementById('reconnect-banner').style.display = 'none';
+                alert("¡VICTORIA POR ABANDONO! El rival superó los 60 segundos sin reconectar.");
+                state.running = false;
+            }
+        }, 1000);
+    });
+}
+
+// ============================================================================
+// 5.0 INICIALIZACIÓN DEL MAPA Y LÍNEA DE VISIÓN (PARCHE 3)
+// ============================================================================
+function resizeCanvas() {
+    const wrap = document.getElementById('canvas-wrapper');
+    canvas.width = wrap.clientWidth;
+    canvas.height = wrap.clientHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+
+function isPointVisible(x, y) {
+    const cityVision = state.cities
+        .filter(c => c.owner === "player")
+        .some(c => Math.hypot(c.x - x, c.y - y) <= 135);
+    if (cityVision) return true;
+
+    const armyVision = state.armies
+        .filter(a => a.owner === "player")
+        .some(a => Math.hypot(a.x - x, a.y - y) <= 130);
+    if (armyVision) return true;
+
+    const agentVision = state.agents
+        .filter(ag => ag.owner === "player" && ag.status === "active")
+        .some(ag => Math.hypot(ag.x - x, ag.y - y) <= (ag.type === "espia" ? 250 : 110));
+    return agentVision;
+}
+
+function startWorld() {
+    document.getElementById('setup-modal').style.display = 'none';
+    resizeCanvas();
+
+    const w = canvas.width;
+    const h = canvas.height;
+
+    state.cities = [
+        {
+            id: 1, name: "Capital " + state.civilization, owner: "player",
+            x: w * 0.22, y: h * 0.5, techLevel: 1,
+            resistance: 10, maxResistance: 10, defenseMitigation: 0.05,
+            villagers: 5, maxVillagers: 5, assignedVillagers: 3, buildings: 1
+        },
+        {
+            id: 2, name: "Poblado Fronterizo", owner: "player",
+            x: w * 0.42, y: h * 0.28, techLevel: 1,
+            resistance: 10, maxResistance: 10, defenseMitigation: 0.05,
+            villagers: 5, maxVillagers: 5, assignedVillagers: 2, buildings: 1
+        },
+        {
+            id: 3, name: "Bastión Enemigo", owner: "enemy",
+            x: w * 0.78, y: h * 0.5, techLevel: 1,
+            resistance: 10, maxResistance: 10, defenseMitigation: 0.05,
+            villagers: 5, maxVillagers: 5, assignedVillagers: 3, buildings: 1
+        }
+    ];
+
+    state.armies = [
+        {
+            id: 101, owner: "player", x: w * 0.28, y: h * 0.55,
+            hasNoble: true, captainVictories: 0, lootCooldown: 0,
+            units: { infanteria: 6, caballeria: 3, proyectiles: 4, moviles: 1 }
+        },
+        {
+            id: 201, owner: "enemy", x: w * 0.72, y: h * 0.55,
+            hasNoble: false, captainVictories: 0, lootCooldown: 0,
+            units: { infanteria: 5, caballeria: 2, proyectiles: 3, moviles: 1 }
+        }
+    ];
+
+    state.agents = [
+        { id: 301, owner: "player", type: "espia", grade: 1, gradePct: 0, status: "active", timer: 0, x: w * 0.35, y: h * 0.5 }
+    ];
+
+    state.running = true;
+    startTimers();
+    requestAnimationFrame(renderFrame);
+    updateHUD();
+}
+
+// ============================================================================
+// 6.0 BUCLE EN TIEMPO REAL CONTINUO (ECONOMÍA, REGENERACIÓN 24H, AGENTES)
+// ============================================================================
+function secondTick() {
+    if (!state.running) return;
+
+    state.cities.forEach(c => {
+        const prodRate = c.assignedVillagers * (1 + (c.techLevel - 1) * 0.15);
+        if (c.owner === "player") {
+            const civBonus = (state.civilization === "Egipcia") ? 1.2 : 1.0;
+            state.resources.vegetales += prodRate * civBonus;
+            state.resources.carne += prodRate * civBonus;
+            state.resources.madera += prodRate;
+            state.resources.cobre += prodRate * 0.6;
+            state.resources.oro += prodRate * 0.6 * ((state.civilization === "Persa") ? 1.2 : 1.0);
+        } else if (state.mode === "offline") {
+            const mult = AI_DIFFICULTY_MULTIPLIER[state.difficulty];
+            state.aiResources.vegetales += prodRate * mult;
+            state.aiResources.madera += prodRate * mult;
+            state.aiResources.oro += prodRate * 0.6 * mult;
+        }
+
+        if (c.resistance < c.maxResistance) {
+            c.resistance = Math.min(c.maxResistance, c.resistance + (c.maxResistance / 86400));
+        }
+    });
+
+    state.armies.forEach(a => {
+        if (a.lootCooldown > 0) a.lootCooldown--;
+    });
+
+    for (let i = state.caravans.length - 1; i >= 0; i--) {
+        const car = state.caravans[i];
+        const dx = car.targetX - car.x;
+        const dy = car.targetY - car.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist < 10) {
+            if (car.owner === "player") {
+                state.resources[car.resType] += car.amount;
+                toast(`Caravana entregó +${car.amount} de ${car.resType}.`);
+            }
+            state.caravans.splice(i, 1);
+            continue;
+        }
+
+        const speed = (state.civilization === "Persa") ? 14 : 11;
+        car.x += (dx / dist) * speed;
+        car.y += (dy / dist) * speed;
+
+        const attacker = state.armies.find(a => a.owner !== car.owner && Math.hypot(a.x - car.x, a.y - car.y) < 28);
+        if (attacker) {
+            const stolen = Math.floor(car.amount * 0.80);
+            if (attacker.owner === "player") {
+                state.resources[car.resType] += stolen;
+                toast(`¡Caravana asaltada! Robaste ${stolen} de ${car.resType} (Inmovilizado 15s).`);
+            } else {
+                toast(`¡Tu caravana fue asaltada! Enemigo robó el 80%.`);
+            }
+            attacker.lootCooldown = 15;
+            state.caravans.splice(i, 1);
+        }
+    }
+
+    state.agents.forEach(ag => {
+        if (ag.status === "cooldown" && ag.timer > 0) {
+            ag.timer--;
+            if (ag.timer <= 0) {
+                ag.status = "active";
+                toast(`Agente ${ag.type.toUpperCase()} recuperado y listo.`);
+            }
+        } else if (ag.status === "captured" && ag.timer > 0) {
+            ag.timer--;
+            if (ag.timer <= 0) {
+                if (Math.random() < 0.50) {
+                    ag.status = "active";
+                    toast(`¡FUGA EXITOSA! Tu ${ag.type} escapó tras 30 min de prisión.`);
+                } else {
+                    ag.status = "dead";
+                    toast(`EJECUTADO: Tu ${ag.type} fue asesinado en prisión enemiga.`);
+                }
+            }
+        }
+    });
+
+    if (state.mode === "offline") {
+        runOfflineAI();
+    } else if (conn && conn.open) {
+        conn.send({
+            type: "SYNC",
+            cities: state.cities,
+            armies: state.armies,
+            caravans: state.caravans
+        });
+    }
+
+    updateHUD();
+}
+
+// ============================================================================
+// 7.0 MANTENIMIENTO MILITAR (5% PERIÓDICO E INSOLVENCIA)
+// ============================================================================
+function upkeepCycle() {
+    if (!state.running) return;
+
+    state.armies.forEach((army, idx) => {
+        if (army.owner !== "player") return;
+        const totalUnits = Object.values(army.units).reduce((a, b) => a + b, 0);
+        if (totalUnits === 0) return;
+
+        const upkeepCobre = Math.ceil(totalUnits * 0.75);
+        const upkeepOro = Math.ceil(totalUnits * 0.50);
+
+        if (state.resources.cobre >= upkeepCobre && state.resources.oro >= upkeepOro) {
+            state.resources.cobre -= upkeepCobre;
+            state.resources.oro -= upkeepOro;
+        } else {
+            for (const uType of Object.keys(army.units)) {
+                if (army.units[uType] > 0) {
+                    army.units[uType]--;
+                    break;
+                }
+            }
+            toast("⚠️ Insolvencia militar: Tropas desaparecieron por falta de minerales.");
+            const remaining = Object.values(army.units).reduce((a, b) => a + b, 0);
+            if (remaining === 0) state.armies.splice(idx, 1);
+        }
+    });
+}
+
+// ============================================================================
+// 8.0 ACCIONES DE JUGADOR (CIUDAD, TECNOLOGÍA, COMBATE, AGENTES, DINASTÍA)
+// ============================================================================
+function getSelectedCity() {
+    return state.cities.find(c => c.id === state.selectedCityId && c.owner === "player");
+}
+
+function getSelectedArmy() {
+    return state.armies.find(a => a.id === state.selectedArmyId && a.owner === "player");
+}
+
+function trainVillager() {
+    const city = getSelectedCity();
+    if (!city) return;
+    if (city.villagers >= city.maxVillagers) {
+        toast(`Tope de población alcanzado (${city.maxVillagers} aldeanos).`);
+        return;
+    }
+    if (state.resources.vegetales >= 20 && state.resources.carne >= 20) {
+        state.resources.vegetales -= 20;
+        state.resources.carne -= 20;
+        city.villagers++;
+        toast("Ayuntamiento: +1 Aldeano entrenado.");
+        updateHUD();
+    } else {
+        toast("Requiere 20 Vegetales y 20 Carne.");
+    }
+}
+
+function assignVillagerToResource() {
+    const city = getSelectedCity();
+    if (!city) return;
+    const maxAssignable = city.buildings * 5;
+    if (city.assignedVillagers < city.villagers && city.assignedVillagers < maxAssignable) {
+        city.assignedVillagers++;
+        toast(`Aldeano asignado (${city.assignedVillagers}/${maxAssignable} puestos).`);
+        updateHUD();
+    } else {
+        toast("Construye más edificios de recursos o entrena más aldeanos.");
+    }
+}
+
+function buildStructure(doctrineType) {
+    const city = getSelectedCity();
+    if (!city) { toast("Selecciona una ciudad propia."); return; }
+    if (state.resources.madera < 30 || state.resources.cobre < 20) {
+        toast("Requiere 30 Madera y 20 Cobre.");
+        return;
+    }
+
+    let timeFactor = 1.0;
+    if (doctrineType.toLowerCase() === state.dominantDoctrine.toLowerCase()) {
+        timeFactor = 0.60;
+    } else {
+        timeFactor = 1.50;
+    }
+
+    state.resources.madera -= 30;
+    state.resources.cobre -= 20;
+    city.buildings++;
+    if (doctrineType === "militar") {
+        city.defenseMitigation = Math.min(0.50, city.defenseMitigation + 0.04);
+    }
+    toast(`Edificio ${doctrineType} construido (Factor tiempo: ${timeFactor}x).`);
+    updateHUD();
+}
+
+function openTechModal() {
+    if (state.techLevel >= 12) { toast("Nivel tecnológico máximo (12/12) alcanzado."); return; }
+    document.getElementById('tech-modal').style.display = 'flex';
+}
+
+function closeTechModal() {
+    document.getElementById('tech-modal').style.display = 'none';
+}
+
+function confirmTechUpgrade() {
+    if (state.resources.madera < 50 || state.resources.cobre < 40 || state.resources.oro < 40) {
+        toast("Requiere 50 Madera, 40 Cobre y 40 Oro.");
+        return;
+    }
+
+    state.resources.madera -= 50;
+    state.resources.cobre -= 40;
+    state.resources.oro -= 40;
+
+    const doctrine = document.getElementById('tech-doctrine').value;
+    state.doctrineCounts[doctrine]++;
+
+    state.dominantDoctrine = Object.keys(state.doctrineCounts).reduce((a, b) =>
+        state.doctrineCounts[a] >= state.doctrineCounts[b] ? a : b
+    );
+
+    state.techLevel++;
+    state.nobles.max = 2 + Math.floor((state.techLevel / 12) * 8);
+
+    state.cities.forEach(c => {
+        if (c.owner === "player") {
+            c.techLevel = state.techLevel;
+            c.maxResistance = 10 + Math.floor(((state.techLevel - 1) / 11) * 90);
+            c.resistance = Math.min(c.maxResistance, c.resistance + 8);
+            c.maxVillagers = 5 + Math.floor(((state.techLevel - 1) / 11) * 20);
+        }
+    });
+
+    closeTechModal();
+    toast(`¡Evolución completada! Nivel ${state.techLevel}/12 (${state.dominantDoctrine}).`);
+    updateHUD();
+}
+
+function sendCaravan() {
+    const owned = state.cities.filter(c => c.owner === "player");
+    if (owned.length < 2) { toast("Necesitas al menos 2 ciudades propias para comercio."); return; }
+    if (state.resources.vegetales < 40) { toast("Requiere 40 Vegetales para enviar caravana."); return; }
+
+    state.resources.vegetales -= 40;
+    state.caravans.push({
+        owner: "player", resType: "oro", amount: 40,
+        x: owned[0].x, y: owned[0].y, targetX: owned[1].x, targetY: owned[1].y
+    });
+    toast("Caravana comercial despachada entre tus ciudades.");
+}
+
+function recruitMilitary(unitType) {
+    const city = getSelectedCity();
+    if (!city) { toast("Selecciona una ciudad propia para reclutar."); return; }
+    if (state.resources.madera < 15 || state.resources.cobre < 10) {
+        toast("Requiere 15 Madera y 10 Cobre.");
+        return;
+    }
+
+    state.resources.madera -= 15;
+    state.resources.cobre -= 10;
+
+    let army = state.armies.find(a => a.owner === "player" && Math.hypot(a.x - city.x, a.y - city.y) < 70);
+    if (!army) {
+        army = {
+            id: Date.now(), owner: "player", x: city.x + 35, y: city.y + 20,
+            hasNoble: false, captainVictories: 0, lootCooldown: 0,
+            units: { infanteria: 0, caballeria: 0, proyectiles: 0, moviles: 0 }
+        };
+        state.armies.push(army);
+    }
+    army.units[unitType]++;
+    toast(`Reclutado: +1 ${unitType.toUpperCase()}.`);
+    updateHUD();
+}
+
+function promoteCaptain() {
+    const army = getSelectedArmy();
+    if (!army || army.hasNoble || army.captainVictories < 5) return;
+    if (state.nobles.active >= state.nobles.max) {
+        toast("Límite de nobles alcanzado para tu nivel tecnológico.");
+        return;
+    }
+    army.hasNoble = true;
+    state.nobles.active++;
+    toast("¡Capitán ascendido a la Nobleza (+30 Moral)!");
+    updateHUD();
+}
+
+function recruitAgent(type) {
+    if (state.resources.oro < 35) { toast("Requiere 35 Oro para entrenar agente."); return; }
+    const cap = state.cities.find(c => c.owner === "player");
+    state.resources.oro -= 35;
+    state.agents.push({
+        id: Date.now(), owner: "player", type, grade: 1, gradePct: 0,
+        status: "active", timer: 0, x: cap.x + 25, y: cap.y - 25
+    });
+    toast(`Agente ${type.toUpperCase()} (Grado 1 - 10% éxito) reclutado.`);
+    updateHUD();
+}
+
+function executeAgentMission() {
+    const agent = state.agents.find(a => a.owner === "player" && a.status === "active");
+    if (!agent) { toast("No tienes agentes activos disponibles."); return; }
+
+    const successProb = AGENT_SUCCESS_BY_GRADE[agent.grade];
+    const roll = Math.random();
+
+    if (roll <= successProb) {
+        agent.gradePct += 50;
+        if (agent.gradePct >= 100 && agent.grade < 5) {
+            agent.grade++;
+            agent.gradePct -= 100;
+        }
+        const enemyArmy = state.armies.find(a => a.owner === "enemy");
+        if (enemyArmy && !enemyArmy.hasNoble) {
+            enemyArmy.owner = "player";
+            toast(`¡MISIÓN EXITOSA! Ejército enemigo sin noble se pasó a tu bando. Agente: Grado ${agent.grade}.`);
+        } else {
+            const enemyCity = state.cities.find(c => c.owner === "enemy");
+            if (enemyCity) enemyCity.resistance = Math.max(0, enemyCity.resistance - 5);
+            toast(`¡MISIÓN EXITOSA! Sabotaje ejecutado. Agente: Grado ${agent.grade} (${agent.gradePct}%).`);
+        }
+    } else {
+        agent.gradePct += 25;
+        if (agent.gradePct >= 100 && agent.grade < 5) {
+            agent.grade++;
+            agent.gradePct -= 100;
+        }
+
+        if (Math.random() < 0.50) {
+            agent.status = "cooldown";
+            agent.timer = 30;
+            toast(`Misión fallida (+25% exp). Agente herido en enfriamiento por 30s.`);
+        } else {
+            agent.status = "captured";
+            agent.timer = 1800;
+            toast(`¡AGENTE CAPTURADO! Prisionero por 30 minutos (50% fuga / 50% ejecución).`);
+        }
+    }
+    updateHUD();
+}
+
+function expandDynasty() {
+    if (state.nobles.active >= state.nobles.max) {
+        toast(`Capacidad máxima de nobles alcanzada (${state.nobles.max}). Sube tecnología.`);
+        return;
+    }
+    if (state.resources.oro < 60) { toast("Requiere 60 Oro para pacto matrimonial o adopción."); return; }
+    state.resources.oro -= 60;
+    state.nobles.active++;
+    toast("Dinastía ampliada: +1 Noble incorporado a la Familia Gobernante.");
+    updateHUD();
+}
+
+// ============================================================================
+// 9.0 RESOLUCIÓN DE COMBATE (MATRIZ 4X4 + MITIGACIÓN URBANA + CONQUISTA)
+// ============================================================================
+function resolveBattle(attacker, defenderArmy, targetCity) {
+    if (attacker.lootCooldown > 0) {
+        toast(`Ejército reorganizando botín (${attacker.lootCooldown}s restantes).`);
+        return;
+    }
+
+    const techMult = 1 + (0.15 * state.techLevel);
+    const moralMult = 1 + (attacker.captainVictories * 0.02) + (attacker.hasNoble ? 0.30 : 0);
+
+    if (defenderArmy) {
+        let atkPower = 0;
+        for (const [uAtk, countAtk] of Object.entries(attacker.units)) {
+            for (const [uDef, countDef] of Object.entries(defenderArmy.units)) {
+                if (countDef > 0) {
+                    atkPower += countAtk * 3 * COMBAT_MATRIX[uAtk][uDef];
+                }
+            }
+        }
+        atkPower *= techMult * moralMult;
+
+        let defPower = Object.values(defenderArmy.units).reduce((a, b) => a + b, 0) * 10;
+        if (atkPower >= defPower) {
+            state.armies = state.armies.filter(a => a.id !== defenderArmy.id);
+            attacker.captainVictories++;
+            toast(`¡Victoria en batalla! Victorias del mando: ${attacker.captainVictories}/5.`);
+        } else {
+            attacker.units.infanteria = Math.max(0, attacker.units.infanteria - 2);
+            toast("El ejército enemigo resistió el embate.");
+        }
+    } else if (targetCity) {
+        const rawDamage = (
+            attacker.units.infanteria * 1.2 +
+            attacker.units.caballeria * 1.0 +
+            attacker.units.proyectiles * 0.8 +
+            attacker.units.moviles * 4.5
+        ) * techMult;
+
+        const finalDamage = rawDamage * (1 - targetCity.defenseMitigation);
+        targetCity.resistance = Math.max(0, targetCity.resistance - finalDamage);
+        toast(`Asedio a ${targetCity.name}: -${finalDamage.toFixed(1)} Resistencia.`);
+
+        if (targetCity.resistance <= 0) {
+            targetCity.owner = attacker.owner;
+            targetCity.resistance = Math.ceil(targetCity.maxResistance * 0.25);
+            attacker.captainVictories++;
+            toast(`¡CONQUISTA TOTAL! ${targetCity.name} ahora pertenece a tu imperio.`);
+            checkVictoryCondition();
+        }
+    }
+    updateHUD();
+}
+
+function checkVictoryCondition() {
+    const enemyCities = state.cities.filter(c => c.owner === "enemy");
+    if (enemyCities.length === 0) {
+        state.running = false;
+        alert("¡VICTORIA IMPERIAL POR CONQUISTA! Has dominado todas las ciudades del mapa.");
+    }
+}
+
+// ============================================================================
+// 10.0 INTELIGENCIA ARTIFICIAL OFFLINE Y PERSISTENCIA LOCALSTORAGE (PARCHE 2)
+// ============================================================================
+function runOfflineAI() {
+    if (Math.random() > 0.18 * AI_DIFFICULTY_MULTIPLIER[state.difficulty]) return;
+
+    const enemyArmy = state.armies.find(a => a.owner === "enemy");
+    const playerCity = state.cities.find(c => c.owner === "player");
+
+    if (enemyArmy && playerCity) {
+        const dx = playerCity.x - enemyArmy.x;
+        const dy = playerCity.y - enemyArmy.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist > 45) {
+            enemyArmy.x += (dx / dist) * 8;
+            enemyArmy.y += (dy / dist) * 8;
+        } else {
+            resolveBattle(enemyArmy, null, playerCity);
+        }
+    }
+}
+
+function saveOfflineGame() {
+    localStorage.setItem('tribus_saved_match', JSON.stringify(state));
+    toast("Partida guardada en el navegador.");
+}
+
+function loadOfflineGame() {
+    const raw = localStorage.getItem('tribus_saved_match');
+    if (!raw) return;
+    state = JSON.parse(raw);
+    document.getElementById('setup-modal').style.display = 'none';
+    resizeCanvas();
+    state.running = true;
+    startTimers();
+    requestAnimationFrame(renderFrame);
+    updateHUD();
+    toast("Partida offline restaurada.");
+}
+
+// ============================================================================
+// 11.0 INTERACCIÓN TÁCTIL Y RENDERIZADO CANVAS (PARCHE 3: VALIDACIÓN LoS)
+// ============================================================================
+canvas.addEventListener('pointerdown', (e) => {
+    if (!state.running) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+
+    // 1. Verificar clic en ejército propio
+    const clickedMyArmy = state.armies.find(a => a.owner === "player" && Math.hypot(a.x - x, a.y - y) < 26);
+    if (clickedMyArmy) {
+        state.selectedArmyId = clickedMyArmy.id;
+        state.selectedCityId = null;
+        updateHUD();
+        return;
+    }
+
+    // 2. Verificar clic en ciudad propia
+    const clickedCity = state.cities.find(c => Math.hypot(c.x - x, c.y - y) < 28);
+    if (clickedCity && clickedCity.owner === "player") {
+        state.selectedCityId = clickedCity.id;
+        state.selectedArmyId = null;
+        updateHUD();
+        return;
+    }
+
+    // 3. Si hay ejército seleccionado, validar visión antes de atacar objetivos ocultos
+    const activeArmy = getSelectedArmy();
+    if (activeArmy) {
+        if (activeArmy.lootCooldown > 0) {
+            toast(`Ejército en enfriamiento por saqueo (${activeArmy.lootCooldown}s).`);
+            return;
+        }
+
+        const visible = isPointVisible(x, y);
+        activeArmy.x = x;
+        activeArmy.y = y;
+
+        if (!visible) {
+            toast("Explorando sector bajo niebla de guerra...");
+            updateHUD();
+            return;
+        }
+
+        const targetEnemyArmy = state.armies.find(a => a.owner === "enemy" && Math.hypot(a.x - x, a.y - y) < 35);
+        const targetEnemyCity = state.cities.find(c => c.owner === "enemy" && Math.hypot(c.x - x, c.y - y) < 35);
+
+        if (targetEnemyArmy || targetEnemyCity) {
+            resolveBattle(activeArmy, targetEnemyArmy, targetEnemyCity);
+        }
+        updateHUD();
+    }
+});
+
+function renderFrame() {
+    if (!state.running) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    state.cities.forEach(c => {
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 24, 0, Math.PI * 2);
+        ctx.fillStyle = (c.owner === "player") ? "#2563eb" : "#dc2626";
+        ctx.fill();
+        ctx.lineWidth = (c.id === state.selectedCityId) ? 4 : 2;
+        ctx.strokeStyle = "#c5a059";
+        ctx.stroke();
+
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`${c.name} [N${c.techLevel}]`, c.x, c.y - 30);
+
+        const bw = 46;
+        ctx.fillStyle = "#000";
+        ctx.fillRect(c.x - bw / 2, c.y + 28, bw, 5);
+        ctx.fillStyle = "#22c55e";
+        ctx.fillRect(c.x - bw / 2, c.y + 28, bw * (c.resistance / c.maxResistance), 5);
+    });
+
+    state.caravans.forEach(car => {
+        ctx.fillStyle = "#f59e0b";
+        ctx.fillRect(car.x - 7, car.y - 7, 14, 14);
+        ctx.strokeStyle = "#fff";
+        ctx.strokeRect(car.x - 7, car.y - 7, 14, 14);
+    });
+
+    state.armies.forEach(a => {
+        const count = Object.values(a.units).reduce((s, v) => s + v, 0);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y - 16);
+        ctx.lineTo(a.x + 15, a.y + 12);
+        ctx.lineTo(a.x - 15, a.y + 12);
+        ctx.closePath();
+        ctx.fillStyle = (a.owner === "player") ? "#38bdf8" : "#f87171";
+        ctx.fill();
+        if (a.id === state.selectedArmyId) {
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = "#facc15";
+            ctx.stroke();
+        }
+        ctx.fillStyle = "#fff";
+        ctx.font = "10px sans-serif";
+        ctx.fillText(`${a.hasNoble ? "👑" : "⚔️"}${count}`, a.x, a.y + 24);
+    });
+
+    state.agents.forEach(ag => {
+        if (ag.status !== "active") return;
+        ctx.beginPath();
+        ctx.arc(ag.x, ag.y, 8, 0, Math.PI * 2);
+        ctx.fillStyle = "#a855f7";
+        ctx.fill();
+    });
+
+    ctx.save();
+    ctx.fillStyle = "rgb(0, 0, 0)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.globalCompositeOperation = "destination-out";
+
+    state.cities.filter(c => c.owner === "player").forEach(c => {
+        cutFogCircle(c.x, c.y, 135);
+    });
+
+    state.armies.filter(a => a.owner === "player").forEach(a => {
+        cutFogCircle(a.x, a.y, 130);
+    });
+
+    state.agents.filter(ag => ag.owner === "player" && ag.status === "active").forEach(ag => {
+        cutFogCircle(ag.x, ag.y, ag.type === "espia" ? 250 : 110);
+    });
+
+    ctx.restore();
+    requestAnimationFrame(renderFrame);
+}
+
+function cutFogCircle(x, y, radius) {
+    const grad = ctx.createRadialGradient(x, y, radius * 0.65, x, y, radius);
+    grad.addColorStop(0, "rgba(0,0,0,1)");
+    grad.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+}
+
+// ============================================================================
+// 12.0 ACTUALIZACIÓN DE PANELES DOM
+// ============================================================================
+function updateHUD() {
+    document.getElementById('res-veg').innerText = Math.floor(state.resources.vegetales);
+    document.getElementById('res-carne').innerText = Math.floor(state.resources.carne);
+    document.getElementById('res-madera').innerText = Math.floor(state.resources.madera);
+    document.getElementById('res-cobre').innerText = Math.floor(state.resources.cobre);
+    document.getElementById('res-oro').innerText = Math.floor(state.resources.oro);
+
+    const ageIndex = Math.min(3, Math.floor((state.techLevel - 1) / 3));
+    document.getElementById('hud-age').innerText = `${EDADES[ageIndex]} (N${state.techLevel}/12)`;
+    document.getElementById('hud-doctrine').innerText = state.dominantDoctrine;
+    document.getElementById('hud-nobles').innerText = `${state.nobles.active}/${state.nobles.max}`;
+
+    const city = getSelectedCity();
+    document.getElementById('btn-villager').disabled = !city;
+    document.getElementById('btn-assign').disabled = !city;
+    document.getElementById('btn-tech').disabled = !city;
+
+    if (city) {
+        document.getElementById('city-info').innerHTML =
+            `<b>${city.name}</b> | R: ${city.resistance.toFixed(1)}/${city.maxResistance}<br>` +
+            `Aldeanos: ${city.villagers}/${city.maxVillagers} (Asig: ${city.assignedVillagers}) | Def: ${Math.round(city.defenseMitigation * 100)}%`;
+    } else {
+        document.getElementById('city-info').innerText = "Toca una ciudad en el mapa";
+    }
+
+    const army = getSelectedArmy();
+    document.getElementById('btn-promote').disabled = !(army && !army.hasNoble && army.captainVictories >= 5);
+    if (army) {
+        document.getElementById('army-info').innerHTML =
+            `Inf:${army.units.infanteria} Cab:${army.units.caballeria} Proy:${army.units.proyectiles} Mov:${army.units.moviles}<br>` +
+            `Mando: ${army.hasNoble ? "Noble (+30 Moral)" : "Capitán (" + army.captainVictories + "/5 Vic)"}`;
+    } else {
+        document.getElementById('army-info').innerText = "Sin ejército seleccionado";
+    }
+
+    const activeAgents = state.agents.filter(a => a.status === "active").length;
+    const capturedAgents = state.agents.filter(a => a.status === "captured").length;
+    document.getElementById('agent-info').innerText = `Activos: ${activeAgents} | Capturados: ${capturedAgents}`;
+}
+
+function toast(msg) {
+    const el = document.getElementById('toast');
+    el.innerText = msg;
+    el.style.opacity = 1;
+    setTimeout(() => { el.style.opacity = 0; }, 2800);
+}
+</script>
+</body>
+</html>
