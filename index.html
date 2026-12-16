@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Tribus v2.3 - Conquista & Estrategia 2D</title>
+    <title>Tribus v2.4 - Conquista & Estrategia 2D</title>
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#c5a059">
     <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
@@ -26,9 +26,9 @@
         #top-bar {
             min-height: 46px; background: var(--panel-bg); border-bottom: 2px solid var(--border-gold);
             display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-            padding: 4px 10px; font-size: 0.78rem; z-index: 20; gap: 6px;
+            padding: 4px 10px; font-size: 0.76rem; z-index: 20; gap: 6px;
         }
-        .res-group, .meta-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .res-group, .meta-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
         .badge { background: rgba(0,0,0,0.45); border: 1px solid rgba(197,160,89,0.4); padding: 2px 6px; border-radius: 4px; }
         .badge b { color: #fff; }
 
@@ -41,23 +41,40 @@
             padding: 6px 10px; border-radius: 6px; font-size: 0.72rem; line-height: 1.4; z-index: 15;
         }
 
-        #onboarding-card {
-            position: absolute; top: 8px; right: 8px; width: 265px;
-            background: rgba(14, 21, 37, 0.92); border: 1px solid var(--border-gold);
-            border-radius: 6px; padding: 8px 10px; font-size: 0.72rem; z-index: 16;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.6);
+        /* ALERTA TEMPRANA DE INVASIÓN */
+        #invasion-alert {
+            position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+            background: rgba(153, 27, 27, 0.96); border: 2px solid #fca5a5; color: #fff;
+            padding: 7px 14px; border-radius: 8px; font-size: 0.78rem; font-weight: bold;
+            display: none; align-items: center; gap: 10px; z-index: 35;
+            box-shadow: 0 0 18px rgba(239, 68, 68, 0.85);
+            animation: pulseAlert 1s infinite alternate;
         }
-        .onb-header {
+        @keyframes pulseAlert {
+            from { box-shadow: 0 0 8px rgba(239, 68, 68, 0.6); }
+            to   { box-shadow: 0 0 22px rgba(254, 202, 202, 1); }
+        }
+
+        /* TARJETA DE TOUR INTERACTIVO (MODO NUEVO JUGADOR) */
+        #tour-card {
+            position: absolute; top: 52px; right: 8px; width: 295px;
+            background: rgba(12, 19, 34, 0.97); border: 2px solid #facc15;
+            border-radius: 8px; padding: 10px 12px; font-size: 0.74rem; z-index: 40;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.8); display: none;
+        }
+        .tour-header {
             display: flex; justify-content: space-between; align-items: center;
-            color: var(--border-gold); font-weight: bold; margin-bottom: 5px;
-            border-bottom: 1px solid rgba(197,160,89,0.3); padding-bottom: 3px;
+            color: #facc15; font-weight: bold; margin-bottom: 6px;
+            border-bottom: 1px solid rgba(250,204,21,0.35); padding-bottom: 4px;
         }
-        .onb-toggle {
-            background: transparent; border: 1px solid var(--border-gold); color: var(--border-gold);
-            border-radius: 3px; padding: 0 5px; cursor: pointer; font-size: 0.68rem;
+        .tour-body { color: #f1f5f9; line-height: 1.4; margin-bottom: 8px; }
+        .tour-nav { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+        .tour-highlight {
+            outline: 3px solid #facc15 !important;
+            box-shadow: 0 0 18px rgba(250, 204, 21, 0.95) !important;
+            position: relative;
+            z-index: 30;
         }
-        .onb-step { margin: 4px 0; color: #e2e8f0; display: flex; align-items: flex-start; gap: 5px; }
-        .onb-step.done { text-decoration: line-through; color: #22c55e; opacity: 0.85; }
 
         #reconnect-banner {
             position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
@@ -67,7 +84,7 @@
         }
 
         #bottom-panel {
-            height: 168px; background: var(--panel-bg); border-top: 2px solid var(--border-gold);
+            height: 184px; background: var(--panel-bg); border-top: 2px solid var(--border-gold);
             display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 6px; z-index: 20;
         }
         .panel-col {
@@ -75,16 +92,18 @@
             display: flex; flex-direction: column; gap: 4px; overflow-y: auto;
         }
         .col-title { font-size: 0.7rem; font-weight: bold; text-transform: uppercase; color: var(--border-gold); border-bottom: 1px solid rgba(197,160,89,0.25); padding-bottom: 2px; }
-        .info-text { font-size: 0.68rem; color: #cbd5e1; line-height: 1.25; }
+        .info-text { font-size: 0.67rem; color: #cbd5e1; line-height: 1.25; }
+        .req-hint { font-size: 0.61rem; color: #94a3b8; text-align: center; margin-top: -2px; }
 
         .btn {
             background: #1e293b; border: 1px solid var(--border-gold); color: var(--text-light);
-            padding: 5px 4px; font-size: 0.68rem; border-radius: 4px; cursor: pointer; text-align: center;
+            padding: 4px 4px; font-size: 0.67rem; border-radius: 4px; cursor: pointer; text-align: center;
         }
         .btn:active { background: var(--border-gold); color: #000; }
         .btn:disabled { opacity: 0.38; border-color: #475569; cursor: not-allowed; }
         .btn-accent { background: #78350f; font-weight: bold; }
         .btn-primary { background: #1d4ed8; font-weight: bold; border-color: #93c5fd; }
+        .btn-help { background: #065f46; border-color: #34d399; font-weight: bold; }
 
         .modal-overlay {
             position: fixed; inset: 0; background: rgba(4, 6, 10, 0.92);
@@ -92,19 +111,24 @@
         }
         .modal-card {
             background: var(--panel-bg); border: 2px solid var(--border-gold); border-radius: 8px;
-            width: 100%; max-width: 440px; max-height: 92vh; overflow-y: auto; padding: 18px;
+            width: 100%; max-width: 450px; max-height: 92vh; overflow-y: auto; padding: 18px;
         }
         .modal-wide { max-width: 780px; }
         .modal-header-row {
             display: flex; justify-content: space-between; align-items: center;
             border-bottom: 1px solid rgba(197,160,89,0.4); padding-bottom: 8px; margin-bottom: 10px;
         }
-        .modal-title { font-size: 1.25rem; color: var(--border-gold); letter-spacing: 1px; }
+        .modal-title { font-size: 1.2rem; color: var(--border-gold); letter-spacing: 1px; }
         .form-group { margin-bottom: 10px; }
         .form-group label { display: block; font-size: 0.75rem; color: var(--border-gold); margin-bottom: 3px; }
         .form-group input, .form-group select {
             width: 100%; padding: 8px; background: #090d16; border: 1px solid var(--border-gold);
             color: #fff; border-radius: 4px; font-size: 0.85rem;
+        }
+        .checkbox-row {
+            display: flex; align-items: center; gap: 8px; background: rgba(250,204,21,0.1);
+            border: 1px solid rgba(250,204,21,0.4); padding: 8px; border-radius: 5px; margin-bottom: 10px;
+            font-size: 0.78rem; color: #fef08a; cursor: pointer;
         }
         .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
@@ -126,6 +150,18 @@
         }
         .progress-bar-fill { height: 100%; background: #22c55e; transition: width 0.25s; }
 
+        /* PESTAÑAS DE MANUAL DE REGLAS */
+        .tabs-bar { display: flex; gap: 5px; margin-bottom: 10px; flex-wrap: wrap; }
+        .tab-btn {
+            flex: 1; padding: 6px 8px; background: #0f172a; border: 1px solid rgba(197,160,89,0.4);
+            color: #cbd5e1; border-radius: 4px; cursor: pointer; font-size: 0.72rem; font-weight: bold;
+        }
+        .tab-btn.active { background: var(--border-gold); color: #000; }
+        .rule-box { background: rgba(9, 13, 22, 0.9); border: 1px solid rgba(197,160,89,0.3); padding: 10px; border-radius: 6px; font-size: 0.78rem; line-height: 1.48; }
+        .rule-box h4 { color: var(--border-gold); margin: 8px 0 4px 0; }
+        .rule-box ul { padding-left: 18px; }
+        .rule-box li { margin-bottom: 4px; }
+
         #toast {
             position: fixed; top: 54px; left: 50%; transform: translateX(-50%);
             background: rgba(10, 15, 25, 0.95); border: 1px solid var(--border-gold);
@@ -138,12 +174,12 @@
 
 <div id="game-container">
     <div id="top-bar">
-        <div class="res-group">
-            <span class="badge">🥦 <b id="res-veg">150</b></span>
-            <span class="badge">🥩 <b id="res-carne">150</b></span>
-            <span class="badge">🪵 <b id="res-madera">150</b></span>
-            <span class="badge">🪙 <b id="res-cobre">100</b></span>
-            <span class="badge">💰 <b id="res-oro">100</b></span>
+        <div class="res-group" id="zone-resources">
+            <span class="badge" title="Vegetales (Alimento)">🥦 <b id="res-veg">180</b></span>
+            <span class="badge" title="Carne (Alimento)">🥩 <b id="res-carne">180</b></span>
+            <span class="badge" title="Madera (Construcción)">🪵 <b id="res-madera">180</b></span>
+            <span class="badge" title="Cobre (Armas y Mantenimiento)">🪙 <b id="res-cobre">140</b></span>
+            <span class="badge" title="Oro (Tecnología, Agentes y Mantenimiento)">💰 <b id="res-oro">140</b></span>
         </div>
         <div class="meta-group">
             <span class="badge">🏛️ Edad: <b id="hud-age">Antigua (N1/12)</b></span>
@@ -151,6 +187,8 @@
             <span class="badge">👑 Nobles: <b id="hud-nobles">2/2</b></span>
             <span class="badge">🚩 Rivales: <b id="hud-rivals">3</b></span>
             <span class="badge">👤 <b id="hud-user">Invitado</b></span>
+            <button class="btn btn-help" onclick="openRulesModal()" title="Consultar todas las reglas del juego">📖 Reglas y Ayuda</button>
+            <button class="btn" onclick="startGuidedTour()" title="Iniciar tour interactivo con flechas">🎓 Tour</button>
             <button class="btn" onclick="saveOfflineGame()" title="Guardar partida local">💾 Guardar</button>
         </div>
     </div>
@@ -164,15 +202,23 @@
             <div>• Toque en Ejército Azul + Toque en Mapa: Marchar / Atacar</div>
         </div>
 
-        <div id="onboarding-card">
-            <div class="onb-header">
-                <span>🧭 PRIMEROS PASOS</span>
-                <button class="onb-toggle" id="btn-toggle-onb" onclick="toggleOnboarding()">−</button>
+        <!-- BANNER DE ALERTA TEMPRANA DE INVASIÓN -->
+        <div id="invasion-alert">
+            <span id="invasion-text">🚨 ¡ALERTA DE INVASIÓN! Enemigo se acerca a tu ciudad</span>
+            <button class="btn btn-primary" style="padding:3px 8px;" onclick="focusNearestDefender()">🛡️ Seleccionar Defensor</button>
+        </div>
+
+        <!-- TARJETA DE MODO NUEVO JUGADOR (TOUR INTERACTIVO) -->
+        <div id="tour-card">
+            <div class="tour-header">
+                <span id="tour-step-title">🎓 GUÍA PASO 1/6</span>
+                <button class="btn" style="padding:1px 6px;" onclick="closeGuidedTour()">✕</button>
             </div>
-            <div id="onb-body">
-                <div class="onb-step" id="step-1">⬜ 1. Toca tu Capital azul y abre "Gestionar Ciudad"</div>
-                <div class="onb-step" id="step-2">⬜ 2. Construye un edificio o asigna aldeanos</div>
-                <div class="onb-step" id="step-3">⬜ 3. Selecciona tu ejército y envíalo a marchar</div>
+            <div class="tour-body" id="tour-step-body"></div>
+            <div class="tour-nav">
+                <button class="btn" id="btn-tour-prev" onclick="prevTourStep()">◀ Anterior</button>
+                <span id="tour-step-counter" style="font-size:0.68rem; color:#94a3b8;">1 / 6</span>
+                <button class="btn btn-accent" id="btn-tour-next" onclick="nextTourStep()">Siguiente ▶</button>
             </div>
         </div>
 
@@ -183,34 +229,37 @@
     </div>
 
     <div id="bottom-panel">
-        <div class="panel-col">
+        <div class="panel-col" id="zone-city">
             <div class="col-title">Ciudad & Ayuntamiento</div>
             <div id="city-info" class="info-text">Toca una ciudad azul en el mapa</div>
-            <button class="btn btn-primary" id="btn-open-city" onclick="openCityModal()" disabled>🏛️ GESTIONAR CIUDAD (Edificios)</button>
+            <button class="btn btn-primary" id="btn-open-city" onclick="openCityModal()" disabled>🏛️ GESTIONAR CIUDAD (Edificios/Aldeanos)</button>
             <button class="btn" id="btn-villager" onclick="trainVillager()" disabled>+1 Aldeano (20 Veg, 20 Carne)</button>
             <button class="btn btn-accent" id="btn-tech" onclick="openTechModal()" disabled>Evolución Tecnológica (N+1)</button>
+            <div class="req-hint">Tec: 50 Mad, 40 Cob, 40 Oro</div>
         </div>
 
-        <div class="panel-col">
+        <div class="panel-col" id="zone-builds">
             <div class="col-title">Obras & Caravanas</div>
             <div id="queue-summary" class="info-text">Sin construcciones en curso</div>
             <button class="btn" onclick="openCityModal()" id="btn-quick-build" disabled>Ver Catálogo y Tiempos de Obra</button>
-            <button class="btn" onclick="sendCaravan()">Enviar Caravana Comercial (40 Veg)</button>
+            <button class="btn" onclick="sendCaravan()">Enviar Caravana Comercial</button>
+            <div class="req-hint">Req: 2 Ciudades propias + 40 Veg</div>
         </div>
 
-        <div class="panel-col">
+        <div class="panel-col" id="zone-army">
             <div class="col-title">Ejército & Marcha</div>
             <div id="army-info" class="info-text">Sin ejército seleccionado</div>
             <div class="grid-2">
-                <button class="btn" onclick="recruitMilitary('infanteria')">+Infantería (22)</button>
-                <button class="btn" onclick="recruitMilitary('caballeria')">+Caballería (42)</button>
-                <button class="btn" onclick="recruitMilitary('proyectiles')">+Proyectiles (28)</button>
-                <button class="btn" onclick="recruitMilitary('moviles')">+Móviles (12)</button>
+                <button class="btn" onclick="recruitMilitary('infanteria')">⚔️ +Infantería (22)</button>
+                <button class="btn" onclick="recruitMilitary('caballeria')">🐎 +Caballería (42)</button>
+                <button class="btn" onclick="recruitMilitary('proyectiles')">🏹 +Proyectiles (28)</button>
+                <button class="btn" onclick="recruitMilitary('moviles')">💣 +Móviles (12)</button>
             </div>
+            <div class="req-hint">Req: Cuartel en ciudad + 15 Mad, 10 Cob</div>
             <button class="btn btn-accent" id="btn-promote" onclick="promoteCaptain()" disabled>Ascender Capitán (5 Vic.)</button>
         </div>
 
-        <div class="panel-col">
+        <div class="panel-col" id="zone-agents">
             <div class="col-title">Dinastía & Agentes (5 Grados)</div>
             <div id="agent-info" class="info-text">Agentes listos en capital</div>
             <div class="grid-2">
@@ -219,6 +268,7 @@
                 <button class="btn" onclick="recruitAgent('diplomatico')">+Diplomático</button>
                 <button class="btn" onclick="recruitAgent('religioso')">+Religioso</button>
             </div>
+            <div class="req-hint">Agente: 35 Oro | +Noble: 60 Oro</div>
             <button class="btn" onclick="executeAgentMission()">Ejecutar Misión Encubierta</button>
             <button class="btn" onclick="expandDynasty()">Matrimonio / Adopción (+Noble)</button>
         </div>
@@ -230,7 +280,7 @@
 <!-- MODAL 1: AUTENTICACIÓN Y PERFIL -->
 <div id="auth-modal" class="modal-overlay">
     <div class="modal-card">
-        <div class="modal-title">TRIBUS v2.3 - PERFIL</div>
+        <div class="modal-title">TRIBUS v2.4 - PERFIL</div>
         <div class="form-group">
             <label>Nickname (Jugador):</label>
             <input type="text" id="auth-nick" placeholder="Ej. EmperadorVictor">
@@ -293,7 +343,11 @@
             <label>Código de Sala (6 dígitos):</label>
             <input type="text" id="cfg-room" maxlength="6" placeholder="123456">
         </div>
-        <button class="btn btn-accent" style="width:100%; padding:10px; margin-top:6px;" onclick="launchMatch()">COMENZAR CONQUISTA</button>
+        <label class="checkbox-row">
+            <input type="checkbox" id="cfg-new-player" checked>
+            <span>🎓 <b>Modo Nuevo Jugador:</b> Iniciar con Tour Guiado interactivo paso a paso</span>
+        </label>
+        <button class="btn btn-accent" style="width:100%; padding:10px; margin-top:4px;" onclick="launchMatch()">COMENZAR CONQUISTA</button>
         <button class="btn" id="btn-load-save" style="width:100%; padding:8px; margin-top:6px; display:none;" onclick="loadOfflineGame()">CONTINUAR PARTIDA GUARDADA</button>
     </div>
 </div>
@@ -329,7 +383,7 @@
     </div>
 </div>
 
-<!-- MODAL 4: GESTIÓN DETALLADA DE CIUDAD (EDIFICIOS, TECNOLOGÍAS Y ALDEANOS) -->
+<!-- MODAL 4: GESTIÓN DETALLADA DE CIUDAD -->
 <div id="city-modal" class="modal-overlay" style="display:none;">
     <div class="modal-card modal-wide">
         <div class="modal-header-row">
@@ -339,19 +393,16 @@
 
         <div id="cm-stats" class="info-text" style="margin-bottom:8px;"></div>
 
-        <!-- 1. COLA DE CONSTRUCCIÓN EN CURSO -->
         <div class="city-section">
             <div class="city-sec-title">⏳ Obras en Construcción</div>
             <div id="cm-queue" class="info-text">No hay obras en curso en esta ciudad.</div>
         </div>
 
-        <!-- 2. EDIFICIOS CONSTRUIDOS Y ASIGNACIÓN DE ALDEANOS -->
         <div class="city-section">
             <div class="city-sec-title">👷 Edificios Activos & Asignación de Aldeanos (Máx. 5 por edificio)</div>
             <div id="cm-built-list"></div>
         </div>
 
-        <!-- 3. CATÁLOGO DE NUEVOS EDIFICIOS Y TECNOLOGÍAS REQUERIDAS -->
         <div class="city-section">
             <div class="city-sec-title">🏗️ Catálogo de Edificios Disponibles & Tecnologías Necesarias</div>
             <div id="cm-catalog-list"></div>
@@ -359,9 +410,28 @@
     </div>
 </div>
 
+<!-- MODAL 5: MANUAL DE REGLAS Y AYUDA POR PESTAÑAS -->
+<div id="rules-modal" class="modal-overlay" style="display:none;">
+    <div class="modal-card modal-wide">
+        <div class="modal-header-row">
+            <div class="modal-title">📖 MANUAL OFICIAL DE REGLAS — TRIBUS v2.4</div>
+            <button class="btn btn-accent" style="padding:4px 10px;" onclick="closeRulesModal()">✕ CERRAR</button>
+        </div>
+
+        <div class="tabs-bar">
+            <button class="tab-btn active" id="rtab-econ" onclick="switchRulesTab('econ')">1. Economía & Edificios</button>
+            <button class="tab-btn" id="rtab-war" onclick="switchRulesTab('war')">2. Combate & Velocidades</button>
+            <button class="tab-btn" id="rtab-tech" onclick="switchRulesTab('tech')">3. Tecnología & Doctrinas</button>
+            <button class="tab-btn" id="rtab-dyn" onclick="switchRulesTab('dyn')">4. Dinastía & Agentes</button>
+        </div>
+
+        <div id="rules-content" class="rule-box"></div>
+    </div>
+</div>
+
 <script>
 // ============================================================================
-// 1.0 CONSTANTES DE REGLAS DE NEGOCIO, CATÁLOGO DE EDIFICIOS Y VELOCIDADES
+// 1.0 CONSTANTES DE REGLAS DE NEGOCIO, TOUR Y MANUAL
 // ============================================================================
 const ALL_CIVILIZATIONS = ["Egipcia", "Persa", "Griega", "China"];
 
@@ -435,6 +505,98 @@ const AI_DIFFICULTY_MULTIPLIER = {
 
 const EDADES = ["Antigua", "Media", "Moderna", "Contemporánea"];
 
+const TOUR_STEPS = [
+    {
+        title: "🎓 PASO 1/6: TUS 5 RECURSOS VITALES",
+        zoneId: "zone-resources",
+        body: "Arriba a la izquierda ves tus 5 recursos en tiempo real:<br>• <b>🥦 Vegetales y 🥩 Carne:</b> Entrenan aldeanos y caravanas.<br>• <b>🪵 Madera, 🪙 Cobre y 💰 Oro:</b> Construyen edificios, reclutan tropas, pagan mantenimiento y suben tecnología."
+    },
+    {
+        title: "🎓 PASO 2/6: TU CIUDAD Y GESTIÓN URBANA",
+        zoneId: "zone-city",
+        body: "Toca tu <b>Capital azul</b> en el mapa y pulsa el botón azul <b>🏛️ GESTIONAR CIUDAD</b> (o haz doble clic sobre la ciudad). Allí verás tus edificios activos, la cola de obras temporizadas y los edificios bloqueados por tecnología."
+    },
+    {
+        title: "🎓 PASO 3/6: ASIGNAR ALDEANOS A EDIFICIOS",
+        zoneId: "zone-builds",
+        body: "Dentro de <b>Gestionar Ciudad</b>, usa los botones <b>+</b> y <b>−</b> junto a cada <i>Granja</i> o <i>Aserradero/Mina</i> para asignar hasta 5 aldeanos por edificio. ¡Sin aldeanos asignados, los edificios no producen!"
+    },
+    {
+        title: "🎓 PASO 4/6: EJÉRCITOS Y VELOCIDADES",
+        zoneId: "zone-army",
+        body: "Para reclutar tropas necesitas un <b>Cuartel Militar</b>. Cada ejército lleva el icono de su tropa principal (⚔️ Infantería, 🐎 Caballería, 🏹 Proyectiles, 💣 Móviles) y <b>marcha a la velocidad de su unidad más lenta</b> (Móviles 12 px/s vs Caballería 42 px/s)."
+    },
+    {
+        title: "🎓 PASO 5/6: NIEBLA DE GUERRA Y ALERTAS",
+        zoneId: "canvas-wrapper",
+        body: "Toca tu ejército azul y luego toca cualquier punto del mapa para marchar y explorar la niebla negra. Si un ejército enemigo se acerca a menos de <b>140 px</b> de tu ciudad, saltará una <b>🚨 Alerta Roja de Invasión</b> arriba."
+    },
+    {
+        title: "🎓 PASO 6/6: DINASTÍA, AGENTES Y MANUAL",
+        zoneId: "zone-agents",
+        body: "Entrena <b>Espías</b> (amplían visión), <b>Diplomáticos</b> o <b>Asesinos</b>. Si olvidas alguna regla, pulsa <b>📖 Reglas y Ayuda</b> arriba a la derecha en cualquier momento. ¡Conquista las otras 3 civilizaciones para ganar!"
+    }
+];
+
+const RULES_TABS_HTML = {
+    econ: `
+        <h4>1. Economía y Producción por Edificio</h4>
+        <ul>
+            <li><b>Granja / Corral (N1):</b> Produce <b>+1.2 Vegetales</b> y <b>+1.2 Carne/s</b> por cada aldeano asignado.</li>
+            <li><b>Aserradero / Mina (N1):</b> Produce <b>+1.2 Madera</b>, <b>+0.8 Cobre</b> y <b>+0.8 Oro/s</b> por aldeano asignado.</li>
+            <li><b>Almacén / Mercado (N2):</b> Aumenta en <b>+15%</b> toda la producción de recursos de la ciudad.</li>
+            <li><b>Caravanas Comerciales:</b> Requieren 2 ciudades propias y 40 Vegetales. Viajan entre ciudades entregando Oro; pueden ser asaltadas por ejércitos enemigos (roban 80% y quedan inmovilizados 15s).</li>
+        </ul>
+        <h4>2. Bonificaciones de Civilización</h4>
+        <ul>
+            <li><b>Egipcia:</b> +20% producción de Vegetales y Carne.</li>
+            <li><b>Persa:</b> +20% producción de Oro y velocidad de caravanas.</li>
+            <li><b>Griega:</b> +20% defensa en combate de Infantería.</li>
+            <li><b>China:</b> -20% tiempo de construcción en todos los edificios.</li>
+        </ul>
+    `,
+    war: `
+        <h4>1. Velocidades de Marcha (Regla de Unidad Más Lenta)</h4>
+        <ul>
+            <li><b>🐎 Caballería (42 px/s):</b> Máxima velocidad para exploración y asalto a caravanas.</li>
+            <li><b>🏹 Proyectiles (28 px/s):</b> Marcha ligera a distancia.</li>
+            <li><b>⚔️ Infantería (22 px/s):</b> Línea principal equilibrada.</li>
+            <li><b>💣 Móviles / Asedio (12 px/s):</b> Lenta pero inflige <b>4.5x daño</b> a murallas y ciudades. Si un ejército lleva 1 unidad móvil, toda la columna marcha a 12 px/s.</li>
+        </ul>
+        <h4>2. Triángulo Táctico y Mantenimiento</h4>
+        <ul>
+            <li><b>Caballería</b> vence a Infantería y Proyectiles (1.4x–1.5x), pero cae ante Móviles/Lanzas.</li>
+            <li><b>Infantería</b> vence a Proyectiles y Móviles (1.3x–1.4x).</li>
+            <li><b>Mantenimiento (cada 12s):</b> Los ejércitos consumen Cobre y Oro. Si te quedas sin minerales, desertarán tropas automáticamente.</li>
+        </ul>
+    `,
+    tech: `
+        <h4>1. Evolución Tecnológica (12 Niveles / 4 Edades)</h4>
+        <ul>
+            <li><b>Costo de Investigación:</b> 50 Madera + 40 Cobre + 40 Oro desde cualquier ciudad propia.</li>
+            <li><b>Efectos por Nivel:</b> Aumenta el tamaño visual y resistencia máxima de tus ciudades, eleva el límite de aldeanos y desbloquea <b>Mercado (N2)</b>, <b>Muralla (N2)</b> y <b>Academia (N3)</b>.</li>
+        </ul>
+        <h4>2. Alineación Doctrinaria (Civil / Militar / Religiosa)</h4>
+        <ul>
+            <li>Cada avance tecnológico suma puntos a la doctrina elegida. La doctrina mayoritaria define tu <b>Doctrina Dominante</b>.</li>
+            <li>Construir edificios alineados con tu doctrina reduce el tiempo de obra en <b>-40% (0.6x)</b>; construir de doctrina opuesta tarda <b>+50% (1.5x)</b>.</li>
+        </ul>
+    `,
+    dyn: `
+        <h4>1. Dinastía Gobernante y Capitanes</h4>
+        <ul>
+            <li><b>Nobles:</b> Comienzas con 2/2 nobles. Subir tecnología amplía el cupo hasta 10 nobles (puedes incorporar más mediante Matrimonio/Adopción por 60 Oro).</li>
+            <li><b>Ascenso de Capitán:</b> Un ejército sin noble que logre <b>5 victorias</b> puede ascender a su capitán a la Nobleza (+30% moral permanente).</li>
+        </ul>
+        <h4>2. Agentes Encubiertos (Grados 1 al 5)</h4>
+        <ul>
+            <li><b>Probabilidad de éxito:</b> Grado 1 (10%), Grado 2 (22.5%), Grado 3 (35%), Grado 4 (47.5%), Grado 5 (60%).</li>
+            <li><b>Espías:</b> Amplían el radio de visión en niebla de guerra a <b>250 px</b>.</li>
+            <li><b>Misiones:</b> Sobornan ejércitos enemigos sin noble o sabotean ciudades. Si fallan, quedan heridos (30s) o capturados (30 min con 50% de fuga).</li>
+        </ul>
+    `
+};
+
 // ============================================================================
 // 2.0 LIENZOS GRÁFICOS Y ESTADO GLOBAL
 // ============================================================================
@@ -470,9 +632,11 @@ let state = {
     armies: [],
     caravans: [],
     agents: [],
+    battleEffects: [],
+    threatAlert: null,
     selectedCityId: null,
     selectedArmyId: null,
-    onboarding: { step1: false, step2: false, step3: false, collapsed: false }
+    tourIndex: 0
 };
 
 let peer = null;
@@ -574,7 +738,7 @@ function openSetupModal() {
 }
 
 // ============================================================================
-// 4.0 CONFIGURACIÓN DE PARTIDA Y RED P2P (4 CIVILIZACIONES)
+// 4.0 CONFIGURACIÓN DE PARTIDA Y RED P2P
 // ============================================================================
 function onModeChange() {
     const mode = document.getElementById('cfg-mode').value;
@@ -593,6 +757,7 @@ function launchMatch() {
     state.civilization = document.getElementById('cfg-civ').value;
     state.mode = document.getElementById('cfg-mode').value;
     state.difficulty = document.getElementById('cfg-diff').value;
+    const isNewPlayer = document.getElementById('cfg-new-player').checked;
 
     if (state.mode === 'host') {
         const code = document.getElementById('cfg-room').value;
@@ -601,7 +766,7 @@ function launchMatch() {
         peer.on('connection', (connection) => {
             conn = connection;
             bindPeerEvents();
-            startWorld();
+            startWorld(isNewPlayer);
         });
     } else if (state.mode === 'join') {
         const code = document.getElementById('cfg-room').value.trim();
@@ -610,10 +775,10 @@ function launchMatch() {
         peer.on('open', () => {
             conn = peer.connect('tribus-v2-' + code);
             bindPeerEvents();
-            startWorld();
+            startWorld(isNewPlayer);
         });
     } else {
-        startWorld();
+        startWorld(isNewPlayer);
     }
 }
 
@@ -676,12 +841,78 @@ function bindPeerEvents() {
 }
 
 // ============================================================================
-// 5.0 INICIALIZACIÓN DE LIENZOS Y DE LAS 4 CIVILIZACIONES CON EDIFICIOS
+// 5.0 TOUR INTERACTIVO (MODO NUEVO JUGADOR) Y MANUAL DE REGLAS
+// ============================================================================
+function startGuidedTour() {
+    state.tourIndex = 0;
+    renderTourStep();
+    document.getElementById('tour-card').style.display = 'block';
+}
+
+function closeGuidedTour() {
+    clearTourHighlights();
+    document.getElementById('tour-card').style.display = 'none';
+}
+
+function clearTourHighlights() {
+    document.querySelectorAll('.tour-highlight').forEach(el => el.classList.remove('tour-highlight'));
+}
+
+function renderTourStep() {
+    clearTourHighlights();
+    const step = TOUR_STEPS[state.tourIndex];
+    if (!step) return;
+
+    document.getElementById('tour-step-title').innerText = step.title;
+    document.getElementById('tour-step-body').innerHTML = step.body;
+    document.getElementById('tour-step-counter').innerText = `${state.tourIndex + 1} / ${TOUR_STEPS.length}`;
+    document.getElementById('btn-tour-prev').disabled = (state.tourIndex === 0);
+    document.getElementById('btn-tour-next').innerText = (state.tourIndex === TOUR_STEPS.length - 1) ? "Finalizar ✓" : "Siguiente ▶";
+
+    const targetZone = document.getElementById(step.zoneId);
+    if (targetZone) targetZone.classList.add('tour-highlight');
+}
+
+function nextTourStep() {
+    if (state.tourIndex < TOUR_STEPS.length - 1) {
+        state.tourIndex++;
+        renderTourStep();
+    } else {
+        closeGuidedTour();
+        toast("¡Guía completada! Puedes reabrirla desde el botón 🎓 Tour.");
+    }
+}
+
+function prevTourStep() {
+    if (state.tourIndex > 0) {
+        state.tourIndex--;
+        renderTourStep();
+    }
+}
+
+function openRulesModal() {
+    switchRulesTab('econ');
+    document.getElementById('rules-modal').style.display = 'flex';
+}
+
+function closeRulesModal() {
+    document.getElementById('rules-modal').style.display = 'none';
+}
+
+function switchRulesTab(tabKey) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    const activeBtn = document.getElementById('rtab-' + tabKey);
+    if (activeBtn) activeBtn.classList.add('active');
+    document.getElementById('rules-content').innerHTML = RULES_TABS_HTML[tabKey] || "";
+}
+
+// ============================================================================
+// 6.0 INICIALIZACIÓN DE LIENZOS Y DE LAS 4 CIVILIZACIONES
 // ============================================================================
 function resizeCanvas() {
     const wrap = document.getElementById('canvas-wrapper');
     const w = wrap.clientWidth || window.innerWidth;
-    const h = wrap.clientHeight || (window.innerHeight - 214);
+    const h = wrap.clientHeight || (window.innerHeight - 230);
 
     canvas.width = w;
     canvas.height = h;
@@ -725,7 +956,7 @@ function createInitialBuildings(isCapital) {
     return list;
 }
 
-function startWorld() {
+function startWorld(launchTour = false) {
     document.getElementById('setup-modal').style.display = 'none';
     resizeCanvas();
 
@@ -814,25 +1045,86 @@ function startWorld() {
         { id: 301, owner: "player", type: "espia", grade: 1, gradePct: 0, status: "active", timer: 0, x: w * 0.33, y: h * 0.45 }
     ];
 
+    state.battleEffects = [];
+    state.threatAlert = null;
     state.running = true;
     lastFrameTime = performance.now();
     startTimers();
     requestAnimationFrame(renderFrame);
     updateHUD();
+
+    if (launchTour) {
+        startGuidedTour();
+    }
 }
 
 // ============================================================================
-// 6.0 BUCLE EN TIEMPO REAL CONTINUO (PRODUCCIÓN POR EDIFICIO, OBRAS Y CARAVANAS)
+// 7.0 BUCLE EN TIEMPO REAL Y SENSOR DE ALERTA DE INVASIÓN (140 PX)
 // ============================================================================
 function getAssignedVillagersCount(city) {
     return (city.buildingsList || []).reduce((acc, b) => acc + b.villagers, 0);
+}
+
+function checkInvasionProximity() {
+    const playerCities = state.cities.filter(c => c.owner === "player");
+    const enemyArmies = state.armies.filter(a => a.owner !== "player");
+
+    let closestThreat = null;
+    let minDist = 140;
+
+    playerCities.forEach(city => {
+        enemyArmies.forEach(enemy => {
+            const d = Math.hypot(city.x - enemy.x, city.y - enemy.y);
+            if (d <= minDist) {
+                minDist = d;
+                closestThreat = {
+                    cityId: city.id,
+                    cityName: city.name,
+                    cityX: city.x,
+                    cityY: city.y,
+                    enemyId: enemy.id,
+                    enemyOwner: enemy.owner,
+                    enemyCiv: state.factions[enemy.owner]?.civ || "Rival",
+                    enemyX: enemy.x,
+                    enemyY: enemy.y,
+                    distance: Math.round(d)
+                };
+            }
+        });
+    });
+
+    state.threatAlert = closestThreat;
+    const alertBox = document.getElementById('invasion-alert');
+    if (closestThreat) {
+        document.getElementById('invasion-text').innerText =
+            `🚨 ¡ALERTA DE INVASIÓN! Ejército ${closestThreat.enemyCiv} a ${closestThreat.distance}px de ${closestThreat.cityName}`;
+        alertBox.style.display = 'flex';
+    } else {
+        alertBox.style.display = 'none';
+    }
+}
+
+function focusNearestDefender() {
+    if (!state.threatAlert) return;
+    const myArmies = state.armies.filter(a => a.owner === "player");
+    if (myArmies.length === 0) {
+        toast("No tienes ejércitos activos. ¡Recluta tropas en tu Cuartel!");
+        return;
+    }
+    myArmies.sort((a, b) =>
+        Math.hypot(a.x - state.threatAlert.cityX, a.y - state.threatAlert.cityY) -
+        Math.hypot(b.x - state.threatAlert.cityX, b.y - state.threatAlert.cityY)
+    );
+    state.selectedArmyId = myArmies[0].id;
+    state.selectedCityId = null;
+    toast("Ejército defensor más cercano seleccionado. ¡Toca al enemigo para interceptar!");
+    updateHUD();
 }
 
 function secondTick() {
     if (!state.running) return;
 
     state.cities.forEach(c => {
-        // 1. Procesar cola de construcción temporizada
         if (c.buildQueue && c.buildQueue.length > 0) {
             const currentJob = c.buildQueue[0];
             currentJob.remaining -= 1;
@@ -867,7 +1159,6 @@ function secondTick() {
             }
         }
 
-        // 2. Producción real según edificios y aldeanos asignados a cada edificio
         const techBonus = 1 + (c.techLevel - 1) * 0.15;
         const hasMercado = (c.buildingsList || []).find(b => b.typeId === "mercado");
         const marketBonus = hasMercado ? (1 + 0.15 * hasMercado.level) : 1.0;
@@ -887,7 +1178,6 @@ function secondTick() {
                     state.resources.oro += b.villagers * 0.8 * techBonus * marketBonus * civGoldBonus;
                 }
             });
-            // Producción base mínima del Ayuntamiento
             state.resources.vegetales += 1.0;
             state.resources.madera += 1.0;
         } else if (state.aiResources[c.owner]) {
@@ -962,6 +1252,7 @@ function secondTick() {
     });
 
     runMultiFactionAI();
+    checkInvasionProximity();
 
     if (conn && conn.open) {
         conn.send({
@@ -976,7 +1267,7 @@ function secondTick() {
 }
 
 // ============================================================================
-// 7.0 MANTENIMIENTO MILITAR Y VELOCIDAD LIMITANTE POR UNIDAD MÁS LENTA
+// 8.0 MANTENIMIENTO MILITAR Y CINEMÁTICA POR UNIDAD MÁS LENTA
 // ============================================================================
 function getArmySpeed(army) {
     let minSpeed = 999;
@@ -990,6 +1281,18 @@ function getArmySpeed(army) {
         }
     }
     return hasAny ? minSpeed : UNIT_SPEEDS.infanteria;
+}
+
+function getDominantUnitType(army) {
+    let bestType = "infanteria";
+    let maxCount = -1;
+    for (const [uType, count] of Object.entries(army.units)) {
+        if (count > maxCount) {
+            maxCount = count;
+            bestType = uType;
+        }
+    }
+    return bestType;
 }
 
 function updateArmiesMovement(dtSeconds) {
@@ -1053,25 +1356,8 @@ function upkeepCycle() {
 }
 
 // ============================================================================
-// 8.0 GESTIÓN DE CIUDAD (MODAL OPCIÓN B, EDIFICIOS TEMPORIZADOS, ALDEANOS)
+// 9.0 GESTIÓN URBANA, EDIFICIOS Y ALDEANOS
 // ============================================================================
-function completeOnboardingStep(stepKey) {
-    if (!state.onboarding[stepKey]) {
-        state.onboarding[stepKey] = true;
-        const el = document.getElementById('step-' + stepKey.replace('step', ''));
-        if (el) {
-            el.classList.add('done');
-            el.innerText = el.innerText.replace('⬜', '✅');
-        }
-    }
-}
-
-function toggleOnboarding() {
-    state.onboarding.collapsed = !state.onboarding.collapsed;
-    document.getElementById('onb-body').style.display = state.onboarding.collapsed ? 'none' : 'block';
-    document.getElementById('btn-toggle-onb').innerText = state.onboarding.collapsed ? '+' : '−';
-}
-
 function getSelectedCity() {
     return state.cities.find(c => c.id === state.selectedCityId && c.owner === "player");
 }
@@ -1083,7 +1369,6 @@ function getSelectedArmy() {
 function openCityModal() {
     const city = getSelectedCity();
     if (!city) { toast("Primero toca una ciudad azul en el mapa."); return; }
-    completeOnboardingStep('step1');
     renderCityModal();
     document.getElementById('city-modal').style.display = 'flex';
 }
@@ -1106,7 +1391,6 @@ function renderCityModal() {
         `Población Total: <b>${city.villagers}/${city.maxVillagers}</b> | ` +
         `Aldeanos Libres: <b style="color:#22c55e;">${freeVillagers}</b>`;
 
-    // 1. Cola de construcción
     const queueEl = document.getElementById('cm-queue');
     if (!city.buildQueue || city.buildQueue.length === 0) {
         queueEl.innerHTML = "No hay obras en curso. Selecciona un edificio del catálogo inferior.";
@@ -1120,7 +1404,6 @@ function renderCityModal() {
         }).join("");
     }
 
-    // 2. Edificios construidos + asignación individual de aldeanos
     const builtEl = document.getElementById('cm-built-list');
     if (!city.buildingsList || city.buildingsList.length === 0) {
         builtEl.innerHTML = `<div class="info-text">Sin edificios aún.</div>`;
@@ -1139,7 +1422,6 @@ function renderCityModal() {
         `).join("");
     }
 
-    // 3. Catálogo de edificios disponibles y tecnologías necesarias
     const catEl = document.getElementById('cm-catalog-list');
     catEl.innerHTML = BUILDING_CATALOG.map(item => {
         const unlocked = city.techLevel >= item.reqTech;
@@ -1176,7 +1458,6 @@ function adjustBuildingVillagers(uid, delta) {
 
     if (delta > 0 && freeVillagers > 0 && bldg.villagers < bldg.maxVillagers) {
         bldg.villagers += 1;
-        completeOnboardingStep('step2');
     } else if (delta < 0 && bldg.villagers > 0) {
         bldg.villagers -= 1;
     }
@@ -1214,7 +1495,6 @@ function queueBuildingConstruction(typeId) {
         remaining: totalTime
     });
 
-    completeOnboardingStep('step2');
     toast(`Obra iniciada: ${spec.name} (${totalTime}s).`);
     renderCityModal();
     updateHUD();
@@ -1408,8 +1688,12 @@ function expandDynasty() {
 }
 
 // ============================================================================
-// 9.0 RESOLUCIÓN DE COMBATE MULTI-FACCIÓN Y CONQUISTA DE CIUDADES
+// 10.0 RESOLUCIÓN DE COMBATE Y EFECTOS VISUALES DE BATALLA
 // ============================================================================
+function spawnBattleEffect(x, y) {
+    state.battleEffects.push({ x, y, expiresAt: performance.now() + 2000 });
+}
+
 function resolveBattle(attacker, defenderArmy, targetCity) {
     if (attacker.lootCooldown > 0) {
         if (attacker.owner === "player") toast(`Ejército reorganizando botín (${attacker.lootCooldown}s restantes).`);
@@ -1420,6 +1704,7 @@ function resolveBattle(attacker, defenderArmy, targetCity) {
     const moralMult = 1 + (attacker.captainVictories * 0.02) + (attacker.hasNoble ? 0.30 : 0);
 
     if (defenderArmy) {
+        spawnBattleEffect(defenderArmy.x, defenderArmy.y);
         let atkPower = 0;
         for (const [uAtk, countAtk] of Object.entries(attacker.units)) {
             for (const [uDef, countDef] of Object.entries(defenderArmy.units)) {
@@ -1442,6 +1727,7 @@ function resolveBattle(attacker, defenderArmy, targetCity) {
             if (attacker.owner === "player") toast("El ejército rival resistió el embate.");
         }
     } else if (targetCity) {
+        spawnBattleEffect(targetCity.x, targetCity.y);
         const rawDamage = (
             attacker.units.infanteria * 1.2 +
             attacker.units.caballeria * 1.0 +
@@ -1477,7 +1763,7 @@ function checkVictoryCondition() {
 }
 
 // ============================================================================
-// 10.0 INTELIGENCIA ARTIFICIAL MULTI-FACCIÓN
+// 11.0 INTELIGENCIA ARTIFICIAL MULTI-FACCIÓN Y GUARDADO
 // ============================================================================
 function runMultiFactionAI() {
     const mult = AI_DIFFICULTY_MULTIPLIER[state.difficulty];
@@ -1516,6 +1802,7 @@ function loadOfflineGame() {
     const raw = localStorage.getItem('tribus_saved_match');
     if (!raw) return;
     state = JSON.parse(raw);
+    state.battleEffects = state.battleEffects || [];
     document.getElementById('setup-modal').style.display = 'none';
     resizeCanvas();
     state.running = true;
@@ -1527,7 +1814,7 @@ function loadOfflineGame() {
 }
 
 // ============================================================================
-// 11.0 INTERACCIÓN TÁCTIL / DOBLE CLIC Y RENDERIZADO ARQUITECTÓNICO POR CIV
+// 12.0 INTERACCIÓN TÁCTIL Y RENDERIZADO DE EJÉRCITOS, RADAR Y CIUDADES
 // ============================================================================
 canvas.addEventListener('pointerdown', (e) => {
     if (!state.running) return;
@@ -1535,7 +1822,6 @@ canvas.addEventListener('pointerdown', (e) => {
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
 
-    // 1. Seleccionar ejército propio
     const clickedMyArmy = state.armies.find(a => a.owner === "player" && Math.hypot(a.x - x, a.y - y) < 28);
     if (clickedMyArmy) {
         state.selectedArmyId = clickedMyArmy.id;
@@ -1544,17 +1830,14 @@ canvas.addEventListener('pointerdown', (e) => {
         return;
     }
 
-    // 2. Seleccionar ciudad propia (Opción B: 1 toque selecciona; doble clic abre modal)
     const clickedCity = state.cities.find(c => Math.hypot(c.x - x, c.y - y) < 32);
     if (clickedCity && clickedCity.owner === "player") {
         state.selectedCityId = clickedCity.id;
         state.selectedArmyId = null;
-        completeOnboardingStep('step1');
         updateHUD();
         return;
     }
 
-    // 3. Asignar destino de marcha gradual a ejército seleccionado (según unidad más lenta)
     const activeArmy = getSelectedArmy();
     if (activeArmy) {
         if (activeArmy.lootCooldown > 0) {
@@ -1563,7 +1846,6 @@ canvas.addEventListener('pointerdown', (e) => {
         }
         activeArmy.targetX = x;
         activeArmy.targetY = y;
-        completeOnboardingStep('step3');
         const spd = getArmySpeed(activeArmy);
         const dist = Math.hypot(x - activeArmy.x, y - activeArmy.y);
         const eta = Math.max(1, Math.round(dist / spd));
@@ -1621,11 +1903,21 @@ function drawTerrainAndRoads(w, h) {
 }
 
 function drawCivilizationCity(c, isSelected) {
-    // Tamaño dinámico según nivel tecnológico (N1=16px hasta N12=34px)
     const r = 15 + Math.round(((c.techLevel - 1) / 11) * 19);
     const civ = state.factions[c.owner]?.civ || "Egipcia";
     const baseColor = FACTION_COLORS[c.owner] || "#dc2626";
     const hasWall = (c.buildingsList || []).some(b => b.typeId === "muralla");
+
+    // Anillo rojo pulsante de radar si esta ciudad está bajo alerta de invasión
+    if (state.threatAlert && state.threatAlert.cityId === c.id) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, r + 18 + Math.sin(pulsePhase * 2) * 5, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(239, 68, 68, 0.92)";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.restore();
+    }
 
     if (isSelected) {
         ctx.beginPath();
@@ -1635,7 +1927,6 @@ function drawCivilizationCity(c, isSelected) {
         ctx.stroke();
     }
 
-    // Muralla perimetral almenada si construyó Muralla/Torre
     if (hasWall) {
         ctx.save();
         ctx.setLineDash([5, 3]);
@@ -1647,7 +1938,6 @@ function drawCivilizationCity(c, isSelected) {
         ctx.restore();
     }
 
-    // Base urbana
     ctx.beginPath();
     ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
     ctx.fillStyle = baseColor;
@@ -1656,14 +1946,12 @@ function drawCivilizationCity(c, isSelected) {
     ctx.strokeStyle = "#c5a059";
     ctx.stroke();
 
-    // Silueta arquitectónica distintiva por civilización
     ctx.save();
     ctx.fillStyle = "#fde68a";
     ctx.strokeStyle = "#78350f";
     ctx.lineWidth = 1.2;
 
     if (civ === "Egipcia") {
-        // Pirámide escalonada
         ctx.beginPath();
         ctx.moveTo(c.x, c.y - r * 0.72);
         ctx.lineTo(c.x + r * 0.72, c.y + r * 0.52);
@@ -1672,7 +1960,6 @@ function drawCivilizationCity(c, isSelected) {
         ctx.fill();
         ctx.stroke();
     } else if (civ === "Persa") {
-        // Cúpula central y dos torres laterales
         ctx.beginPath();
         ctx.arc(c.x, c.y + r * 0.05, r * 0.45, Math.PI, 0);
         ctx.fillRect(c.x - r * 0.45, c.y + r * 0.05, r * 0.9, r * 0.42);
@@ -1680,7 +1967,6 @@ function drawCivilizationCity(c, isSelected) {
         ctx.fillRect(c.x + r * 0.49, c.y - r * 0.35, r * 0.16, r * 0.82);
         ctx.fill();
     } else if (civ === "Griega") {
-        // Templo clásico con frontón triangular y columnas
         ctx.beginPath();
         ctx.moveTo(c.x, c.y - r * 0.68);
         ctx.lineTo(c.x + r * 0.68, c.y - r * 0.22);
@@ -1692,7 +1978,6 @@ function drawCivilizationCity(c, isSelected) {
             ctx.fillRect(c.x + k * (r * 0.24) - 1.5, c.y - r * 0.20, 3, r * 0.65);
         }
     } else {
-        // Pagoda China con doble techo curvo
         ctx.beginPath();
         ctx.moveTo(c.x, c.y - r * 0.75);
         ctx.lineTo(c.x + r * 0.55, c.y - r * 0.25);
@@ -1709,7 +1994,6 @@ function drawCivilizationCity(c, isSelected) {
     }
     ctx.restore();
 
-    // Etiqueta y barra de resistencia
     ctx.fillStyle = "#fff";
     ctx.font = "bold 11px sans-serif";
     ctx.textAlign = "center";
@@ -1721,6 +2005,76 @@ function drawCivilizationCity(c, isSelected) {
     ctx.fillRect(c.x - bw / 2, c.y + r + 5, bw, 5);
     ctx.fillStyle = "#22c55e";
     ctx.fillRect(c.x - bw / 2, c.y + r + 5, bw * (c.resistance / c.maxResistance), 5);
+}
+
+function drawDetailedArmy(a, isSelected) {
+    const count = Object.values(a.units).reduce((s, v) => s + v, 0);
+    const domType = getDominantUnitType(a);
+    const unitGlyph = { infanteria: "⚔️", caballeria: "🐎", proyectiles: "🏹", moviles: "💣" }[domType] || "⚔️";
+    const factionColor = (a.owner === "player") ? "#2563eb" : (FACTION_COLORS[a.owner] || "#dc2626");
+
+    // Línea de ruta activa
+    if (a.targetX !== null && a.targetY !== null && a.owner === "player") {
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(a.targetX, a.targetY);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(a.targetX, a.targetY, 5, 0, Math.PI * 2);
+        ctx.fillStyle = "#38bdf8";
+        ctx.fill();
+        ctx.restore();
+    }
+
+    // Anillo pulsante de selección
+    if (isSelected) {
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, 24 + Math.sin(pulsePhase) * 3, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(250, 204, 21, 0.95)";
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+    }
+
+    // Estandarte / Escudo Heráldico del Ejército
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(a.x - 14, a.y - 16);
+    ctx.lineTo(a.x + 14, a.y - 16);
+    ctx.lineTo(a.x + 14, a.y + 4);
+    ctx.lineTo(a.x, a.y + 17);
+    ctx.lineTo(a.x - 14, a.y + 4);
+    ctx.closePath();
+    ctx.fillStyle = factionColor;
+    ctx.fill();
+    ctx.lineWidth = isSelected ? 2.5 : 1.5;
+    ctx.strokeStyle = isSelected ? "#facc15" : "#e2e8f0";
+    ctx.stroke();
+
+    // Emblema de unidad predominante dentro del escudo
+    ctx.font = "13px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(unitGlyph, a.x, a.y - 2);
+    ctx.restore();
+
+    // Barra de fuerza / moral debajo del estandarte
+    const barW = 32;
+    const strengthPct = Math.min(1, count / 20);
+    ctx.fillStyle = "#000";
+    ctx.fillRect(a.x - barW / 2, a.y + 19, barW, 4);
+    ctx.fillStyle = (a.owner === "player") ? "#38bdf8" : "#f87171";
+    ctx.fillRect(a.x - barW / 2, a.y + 19, barW * strengthPct, 4);
+
+    // Etiqueta de tropas + corona noble + velocidad si está seleccionado
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 10px sans-serif";
+    ctx.textAlign = "center";
+    const speedTag = isSelected ? ` [${getArmySpeed(a)}px/s]` : "";
+    ctx.fillText(`${a.hasNoble ? "👑" : ""}${count}${speedTag}`, a.x, a.y + 32);
 }
 
 function renderFrame(now) {
@@ -1737,12 +2091,25 @@ function renderFrame(now) {
     ctx.clearRect(0, 0, w, h);
     drawTerrainAndRoads(w, h);
 
-    // Dibujar Ciudades escaladas y con arquitectura por civilización
+    // Línea roja de amenaza si hay invasión próxima
+    if (state.threatAlert) {
+        ctx.save();
+        ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = "#ef4444";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(state.threatAlert.enemyX, state.threatAlert.enemyY);
+        ctx.lineTo(state.threatAlert.cityX, state.threatAlert.cityY);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // Ciudades
     state.cities.forEach(c => {
         drawCivilizationCity(c, c.id === state.selectedCityId);
     });
 
-    // Dibujar Caravanas
+    // Caravanas
     state.caravans.forEach(car => {
         ctx.fillStyle = "#f59e0b";
         ctx.fillRect(car.x - 7, car.y - 7, 14, 14);
@@ -1750,54 +2117,12 @@ function renderFrame(now) {
         ctx.strokeRect(car.x - 7, car.y - 7, 14, 14);
     });
 
-    // Dibujar Ejércitos y sus líneas de ruta activa
+    // Ejércitos con estandarte e icono de unidad predominante
     state.armies.forEach(a => {
-        const count = Object.values(a.units).reduce((s, v) => s + v, 0);
-        const isSelected = (a.id === state.selectedArmyId);
-
-        if (a.targetX !== null && a.targetY !== null && a.owner === "player") {
-            ctx.save();
-            ctx.setLineDash([4, 4]);
-            ctx.strokeStyle = "#38bdf8";
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(a.x, a.y);
-            ctx.lineTo(a.targetX, a.targetY);
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.arc(a.targetX, a.targetY, 5, 0, Math.PI * 2);
-            ctx.fillStyle = "#38bdf8";
-            ctx.fill();
-            ctx.restore();
-        }
-
-        if (isSelected) {
-            ctx.beginPath();
-            ctx.arc(a.x, a.y, 22 + Math.sin(pulsePhase) * 3, 0, Math.PI * 2);
-            ctx.strokeStyle = "rgba(250, 204, 21, 0.9)";
-            ctx.lineWidth = 2;
-            ctx.stroke();
-        }
-
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y - 16);
-        ctx.lineTo(a.x + 15, a.y + 12);
-        ctx.lineTo(a.x - 15, a.y + 12);
-        ctx.closePath();
-        ctx.fillStyle = (a.owner === "player") ? "#38bdf8" : (FACTION_COLORS[a.owner] || "#f87171");
-        ctx.fill();
-        if (isSelected) {
-            ctx.lineWidth = 3;
-            ctx.strokeStyle = "#facc15";
-            ctx.stroke();
-        }
-        ctx.fillStyle = "#fff";
-        ctx.font = "10px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText(`${a.hasNoble ? "👑" : "⚔️"}${count}`, a.x, a.y + 24);
+        drawDetailedArmy(a, a.id === state.selectedArmyId);
     });
 
-    // Dibujar Agentes
+    // Agentes
     state.agents.forEach(ag => {
         if (ag.status !== "active") return;
         ctx.beginPath();
@@ -1807,6 +2132,17 @@ function renderFrame(now) {
         ctx.strokeStyle = "#fff";
         ctx.lineWidth = 1.5;
         ctx.stroke();
+    });
+
+    // Destellos visuales de choque en batalla (2 segundos)
+    state.battleEffects = (state.battleEffects || []).filter(ef => ef.expiresAt > now);
+    state.battleEffects.forEach(ef => {
+        ctx.save();
+        ctx.font = "22px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("💥⚔️", ef.x, ef.y - 10);
+        ctx.restore();
     });
 
     // CAPA 2: Memoria de exploración (exploredCanvas)
@@ -1847,7 +2183,7 @@ function cutCircleOnCtx(targetCtx, x, y, radius) {
 }
 
 // ============================================================================
-// 12.0 ACTUALIZACIÓN DE PANELES DOM
+// 13.0 ACTUALIZACIÓN DE PANELES DOM
 // ============================================================================
 function updateHUD() {
     document.getElementById('res-veg').innerText = Math.floor(state.resources.vegetales);
